@@ -675,6 +675,15 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
             inst.parameters['travel_time_matrix']['value'] = len(data['travel_time_matrix']) > 0
         else: raise TypeError('locations for travel_time_matrix must be an array')
 
+    # Optional: widen latest_arrival of the requests that no station pair can serve (seconds of margin added to
+    # the fastest station-to-station time), see servable_window.py. Off when the key is absent.
+    inst.servable_latest_arrival_margin = None
+    if 'servable_latest_arrival_margin' in data:
+        margin = data['servable_latest_arrival_margin']
+        if isinstance(margin, bool) or not isinstance(margin, int) or margin < 0:
+            raise TypeError('servable_latest_arrival_margin must be a non-negative integer (seconds)')
+        inst.servable_latest_arrival_margin = margin
+
     if 'attributes' in data:
 
         index=0

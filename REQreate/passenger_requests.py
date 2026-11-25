@@ -37,6 +37,7 @@ from multiprocessing import cpu_count
 import gc
 from datetime import datetime
 from .nearest import nearest_node
+from .servable_window import station_time_source, widen_unservable_latest_arrival
 
 
 def _peak_memory_mb():
@@ -1246,6 +1247,20 @@ def _generate_requests(
         del sorted_attributes_id
         del parameters_id
     gc.collect()
+
+    margin = getattr(inst, 'servable_latest_arrival_margin', None)
+    if margin is not None:
+        station_time, source = station_time_source(inst.network, inst.save_dir_ttm)
+        changes = widen_unservable_latest_arrival(all_reqs, station_time, margin)
+        message = (f"Servable latest arrival: {len(changes)} of {len(all_reqs)} requests widened to "
+                   f"earliest_departure + fastest station time + {margin} s (station times from {source})")
+        if logger:
+            logger.info(message)
+        else:
+            print(message)
+        for c in changes:
+            print(f"    reqid {c['reqid']}: latest_arrival {c['old']} -> {c['new']} "
+                  f"(earliest_departure {c['earliest_departure']}, fastest station time {c['best']} s)")
 
     i = 0
     for req in all_reqs:

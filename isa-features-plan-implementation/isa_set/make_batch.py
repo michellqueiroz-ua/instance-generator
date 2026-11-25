@@ -35,6 +35,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DESIGN_JSON = HERE / "design.json"
+SERVABLE_MARGIN_S = 300   # same margin as fix_unservable.MARGIN_S
 
 
 def latin_hypercube(n, dims, rng):
@@ -122,6 +123,9 @@ def make_config(design, settings, seed, with_matrix, zones=None):
         "set_fixed_speed": {"vehicle_speed_data": fixed["vehicle_speed_kmh"], "vehicle_speed_data_unit": "kmh"},
         "replicas": 1,
         "requests": settings["requests"],
+        # the generator widens latest_arrival of a request no station pair can serve to
+        # earliest_departure + fastest station time + 300 s (what fix_unservable.py did after generation)
+        "servable_latest_arrival_margin": SERVABLE_MARGIN_S,
         "instance_filename": ["network", "problem", "requests"],
         "parameters": [
             {"name": "min_early_departure", "type": "float", "value": start_s / 3600, "time_unit": "h"},

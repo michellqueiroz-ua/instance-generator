@@ -54,6 +54,11 @@
         "type": "string"
       }
     },
+    "servable_latest_arrival_margin": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When set, a request whose latest_arrival is earlier than earliest_departure plus the fastest station-to-station time over stops_orgn x stops_dest gets latest_arrival = earliest_departure + that time + this margin (seconds). Applied before the json and csv are written."
+    },
     "instance_filename": {
       "type": "array",
       "items": {

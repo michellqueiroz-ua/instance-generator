@@ -2,6 +2,10 @@
 """
 fix_unservable.py - post-generation filter: every request of a batch must be servable by the solver.
 
+Since 2026-11-25 the generator applies the same correction itself (config key servable_latest_arrival_margin, set to
+300 by make_batch.py; REQreate/servable_window.py), to the json and the csv alike. For instances generated that way this
+script finds nothing to change; it stays for the batches generated before.
+
 The generator sets latest_arrival = earliest_departure + direct_travel_time (node to node) + reaction_time + slack and
 never tests the station pairs the solver actually rides between. A request is UNSERVABLE (same test as
 local_only/edge_check.py section C and ODBRP_P model/check_requests.py) when
