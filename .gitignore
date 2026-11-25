@@ -65,3 +65,6 @@ Thumbs.db
 
 # ISA pilot outputs
 isa-features-plan-implementation/pilot/work/
+
+# local venv of the HiGHS check (ci/highs_check/run_local.ps1)
+ci/highs_check/.venv/

@@ -1,4 +1,4 @@
-"""CI check: solve one tiny part of the case study with the open-source solver HiGHS and compare with Gurobi.
+"""Local check (run_local.ps1): solve one tiny part of the case study with the open-source solver HiGHS and compare with Gurobi.
 
 Instance: part 5 of the matheuristic run "cs_ample" on ISA_b04_i001_1 (Capital Region of Denmark), 9 synthetic
 REQreate requests, 2 vehicles (capacities 8 and 4) at one depot. Only the columns the model reads are kept, and the
