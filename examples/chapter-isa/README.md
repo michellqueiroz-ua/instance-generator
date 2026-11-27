@@ -5,8 +5,11 @@ This folder describes the experiments of the book chapter "Instance-Space Analys
 ## 1. What the chapter does
 
 1. It generates 100 instances of the static H-ODBRP with REQreate, each paired with ten fleets (1000 instance-fleet pairs).
-2. It describes every pair by 22 computed features, of which 15 vary.
-3. It solves every pair with two algorithms, SA and GR.
+2. It describes every pair by 22 computed features, of which 15 vary across the fixed-network design and enter the chapter analysis (`Table~\ref{tab:features}`):
+   - `coverage_ratio`: fraction of the request origin/destination bounding box (default 50x50 grid) within a 10-minute walking radius of a bus stop (`833.33 m` at default `1.38889 m/s`).
+   - `tw_tightness_factor`: mean of `(tw_end - tw_start) / min_trip_time` per request using the driving travel-time matrix (or road-graph Dijkstra).
+   - `bsa_flexibility`: mean number of candidate stops per request endpoint within the 10-minute walking threshold (`833.33 m` at default `1.38889 m/s`), averaged over all `2|R|` pickup and drop-off endpoints (`(|P_r| + |D_r|) / 2`).
+3. It solves every pair with the final solver setup: `SA1000` (`3` seeds, 3000 runs) and `GR` (`1` seed, 1000 runs), alongside the earlier `SA` baseline.
 4. It builds instance spaces with MATILDA (SIFTED, PILOT, TRACE) from the features and three performance measures.
 5. It adds a case study with an exact-model matheuristic and a comparison with public transport (GTFS).
 
@@ -45,7 +48,7 @@ Script names are from TOOLBOX.md. The generation and design scripts sit in `isa-
 2. `fix_unservable.py`: input the generated instances; output instances in which every request is servable (dry run by default, `--apply` keeps the original and writes a log).
 3. `features_batch.py`: input the instances and fleets; output the features per pair. UNSURE: inputs and outputs are inferred from the TOOLBOX.md one-liner.
 4. `merge_features.py`: input the per-pair feature files; output one merged feature table (1000 rows). Exact file format: not documented yet.
-5. `make_solver_jobs.py`: input the batch; output the job table of solver rows (SA seeds 1 to 3, GR).
+5. `make_solver_jobs.py`: input the batch; output the job table of solver rows (`SA1000` seeds 1 to 3, `GR` seed 1).
 6. `collect_batch.py`: input the solver results; output the performance matrices. UNSURE: the matrices are the input of step 7 by inference.
 7. `src/isa_pipeline.py`: input features and performance matrices; UNSURE: input is inferred; output the instance-space analysis. `EXCLUDED_FEATURES` lists the dropped features with reasons.
 
@@ -53,9 +56,9 @@ How to build and test (AGENTS.md, section 5): run `python -m pytest -q` inside `
 
 ## 4. Algorithms and case studies
 
-**SA.** Simulated annealing (Queiroz et al. 2025, 2026). Requests are inserted one at a time by randomised cheapest insertion. Once more passengers than vehicles are inserted, a short annealing run follows each insertion. In the build used, the only neighbourhood is the TRANSFER move, and each run stops after a counter of 200 moves. The solver is single-threaded. SA ran with seeds 1 to 3 (3000 runs). The chapter notes that this description rests on the source code, not the binary (UNSURE until confirmed on the HPC).
+**SA1000 and SA.** Simulated annealing (Queiroz et al. 2025, 2026). Requests are inserted one at a time by randomised cheapest insertion. Once more passengers than vehicles are inserted, a short annealing run follows each insertion. In the final `SA1000` setup, `max_static_iterations` is raised to `1000` so annealing updates take effect, running with `3` seeds per instance (`3000` runs). In the earlier `SA` baseline (`max_static_iterations = 200`), the only neighbourhood is the TRANSFER move and each run stops before a temperature update (constant temperature `1.3`). The solver is single-threaded.
 
-**GR.** The same program with annealing switched off (`--greedy_only`), so it returns the constructed solution. One run per pair (1000 runs).
+**GR.** The same program with annealing switched off (`--greedy_only`), so it returns the constructed solution. One run (`1` seed) per pair (`1000` runs).
 
 **Case study, exact-model matheuristic.** Starts from the SA solution with seed 1. It repeatedly picks one vehicle, its nearest other vehicle, one idle vehicle if any, and up to three nearby unserved requests (at most ten requests), and solves that part with Gurobi 11.0.2 (limit 20 s per part). A result is kept when the part gets cheaper. It charges 1 000 000 s per unserved request. It covers 20 pairs, with a budget of 2.5 h on 2 cores per pair. The chapter reports a mean fall in ride time per served passenger of 7.4 %, marked as pending.
 
@@ -68,7 +71,7 @@ How to build and test (AGENTS.md, section 5): run `python -m pytest -q` inside `
   - SIFTED selects the features that relate to performance and are not redundant (default: at most six).
   - PILOT projects the instances to two dimensions with a linear projection.
   - TRACE draws the footprints, the regions where an algorithm performs well, and removes areas with contradicting evidence (default purity threshold 0.55).
-- Performance: normalised against the best algorithm per pair; good means at least 1 - epsilon with epsilon = 0.05. SA performance is the mean over three seeds. Three measures: served share, total ride time of served passengers, quality ratio.
+- Performance: normalised against the best algorithm per pair; good means at least 1 - epsilon with epsilon = 0.05. `SA1000` performance is the mean over `3` seeds (`GR` uses `1` seed). Three measures: served share, total ride time of served passengers, quality ratio.
 - Result in the chapter: only the total ride time gives a space (SIFTED keeps six of 15 features). The spaces for served share and quality ratio could not be built.
 - Input files: the package expects metadata with an instance id, feature columns and algorithm performance columns (UNSURE: exact column names, file format and package call are not documented yet; see `src/isa_pipeline.py`).
 - Settings: the chapter uses the default settings of the package.
