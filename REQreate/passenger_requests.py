@@ -151,6 +151,48 @@ def attribute_minimum(node, name, default=0):
     return minimum
 
 
+def _weighted_choice(rng, seq, weights=None):
+    """Sample a single item from ``seq`` using ``rng`` and optional non-negative weights."""
+    seq_list = list(seq)
+    if not seq_list:
+        raise ValueError("Cannot sample from an empty sequence")
+    if weights is None:
+        return seq_list[int(rng.integers(0, len(seq_list)))]
+    w = np.asarray(weights, dtype=float)
+    total = float(w.sum())
+    if total <= 0.0 or not np.isfinite(total):
+        return seq_list[int(rng.integers(0, len(seq_list)))]
+    return seq_list[int(rng.choice(len(seq_list), p=w / total))]
+
+
+def _sample_scipy_dist(pdf_type, rng, loc=0.0, scale=1.0, aux=1.0, a=None):
+    """Draw one variate from a named SciPy distribution using an explicit ``rng``."""
+    if pdf_type == 'cauchy':
+        return float(cauchy.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'expon':
+        return float(expon.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'gamma':
+        mux = (loc + scale) / 2
+        a_scale = mux / aux
+        return float(gamma.rvs(a=aux, scale=a_scale, size=1, random_state=rng)[0])
+    if pdf_type == 'gilbrat':
+        return float(gilbrat.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'lognorm':
+        return float(lognorm.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type in ('normal', 'norm'):
+        return float(norm.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'powerlaw':
+        return float(powerlaw.rvs(a=aux, loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'uniform':
+        return float(uniform.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'wald':
+        return float(wald.rvs(loc=loc, scale=scale, size=1, random_state=rng)[0])
+    if pdf_type == 'poisson':
+        mu_val = aux if a is None else a
+        return float(poisson.rvs(mu=mu_val, size=1, random_state=rng)[0])
+    raise ValueError(f"Unsupported distribution type: {pdf_type!r}")
+
+
 def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid, method_poi, distancex, pu, do, pdfunc, loc, scale, aux, time_stamps, replicate_num, reaction_times, num_requests, zonescsv, base_seed=1):
     
     import time as time_module
@@ -171,8 +213,11 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
     if reqid % 5 == 0 or reqid == 0:  # Log timing for every 5th request
         print(f"Starting request {reqid} generation...")
     
+    sorted_attributes = list(sorted_attributes)
     while not feasible_data:
         feasibility_attempts += 1
+        req_seed = (((reqid + 1) * 7919 * (replicate_num + 1)) + feasibility_attempts + num_requests + seed_offset) % 2**32
+        req_rng = np.random.default_rng(req_seed)
         
         # Progress indicator for long-running requests
         if feasibility_attempts % 50 == 0:  # More frequent logging (was 100)
@@ -191,7 +236,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
         attributes = {}
         feasible_data = True
         if method_poi:
-            heads_or_tails = random.randint(0,1)
+            heads_or_tails = int(req_rng.integers(0, 2))
             if heads_or_tails == 1:
                 
                 for sa in range(len(sorted_attributes)):
@@ -217,11 +262,13 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
             while (not_feasible_attribute) and (exhaustion_iterations < 100):
 
                 seed_attribute = (((reqid+1)*111*(replicate_num+1))+att_attempts+num_requests+seed_offset) % 2**32
+                att_rng = np.random.default_rng(seed_attribute)
                 att_attempts += 1
                     
                 if GA.nodes[att]['type'] == 'location':
 
                     seed_location = (((reqid+1)*1111*(replicate_num+1))+loc_attempts+num_requests+seed_offset) % 2**32
+                    loc_rng = np.random.default_rng(seed_location)
                     random_zone_id = -1
 
                     if 'subset_zones' in GA.nodes[att]:
@@ -241,54 +288,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                     if type_coord == do:
                                         
                                         if not first_time:
-                                            random.seed(seed_location)
-                                            rseed = np.random.uniform(0,1)
-                                            rseed = rseed * 1000
-                                            #print(rseed)
-                                            rseed = int(rseed)
-
-                                            if pdfunc == 'cauchy':
-                                                cauchy.random_state = np.random.RandomState(seed=rseed)
-                                                radius = cauchy.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'expon':
-                                                expon.random_state = np.random.RandomState(seed=rseed)
-                                                radius = expon.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'gamma':
-                                                gamma.random_state = np.random.RandomState(seed=rseed)
-                                                mux = (loc + scale) / 2
-                                                a_scale = mux / aux
-                                                radius = gamma.rvs(a=aux, scale=a_scale, size=1)
-
-                                            if pdfunc == 'gilbrat':
-                                                gilbrat.random_state = np.random.RandomState(seed=rseed)
-                                                radius = gilbrat.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'lognorm':
-                                                lognorm.random_state = np.random.RandomState(seed=rseed)
-                                                radius = lognorm.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'normal':
-                                                norm.random_state = np.random.RandomState(seed=rseed)
-                                                radius = norm.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'powerlaw':
-                                                powerlaw.random_state = np.random.RandomState(seed=rseed)
-                                                radius = powerlaw.rvs(a=aux, loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'uniform':
-                                                uniform.random_state = np.random.RandomState(seed=rseed)
-                                                radius = uniform.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'wald':
-                                                wald.random_state = np.random.RandomState(seed=rseed)
-                                                radius = wald.rvs(loc=loc, scale=scale, size=1)
-                                            
-                                            if pdfunc == 'poisson':
-                                                poisson.random_state = np.random.RandomState(seed=rseed)
-                                                radius = poisson.rvs(a=aux, size=1)
-
+                                            radius = np.array([_sample_scipy_dist(pdfunc, loc_rng, loc=loc, scale=scale, aux=aux)])
                                         else:
                                             radius = distancex
                                             first_time = False
@@ -304,9 +304,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                     elif type_coord == pu:
                                         
                                         probabilities = network.zones['density_pois'].tolist()
-                                        random_zone_id = np.random.choice(a=zones, size=1, p=probabilities)
-
-                                        random_zone_id = random_zone_id[0]
+                                        random_zone_id = _weighted_choice(loc_rng, zones, weights=probabilities)
                                         polygon_zone = network.zones.loc[random_zone_id]['polygon']
                                         point = network._get_random_coord(polygon_zone, seed_location)
                                     
@@ -315,54 +313,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                     if type_coord == pu:
                                         
                                         if not first_time:
-                                            random.seed(seed_location)
-                                            rseed = np.random.uniform(0,1)
-                                            rseed = rseed * 1000
-                                            #print(rseed)
-                                            rseed = int(rseed)
-
-                                            if pdfunc == 'cauchy':
-                                                cauchy.random_state = np.random.RandomState(seed=rseed)
-                                                radius = cauchy.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'expon':
-                                                expon.random_state = np.random.RandomState(seed=rseed)
-                                                radius = expon.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'gamma':
-                                                gamma.random_state = np.random.RandomState(seed=rseed)
-                                                mux = (loc + scale) / 2
-                                                a_scale = mux / aux
-                                                radius = gamma.rvs(a=aux, scale=a_scale, size=1)
-
-                                            if pdfunc == 'gilbrat':
-                                                gilbrat.random_state = np.random.RandomState(seed=rseed)
-                                                radius = gilbrat.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'lognorm':
-                                                lognorm.random_state = np.random.RandomState(seed=rseed)
-                                                radius = lognorm.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'normal':
-                                                norm.random_state = np.random.RandomState(seed=rseed)
-                                                radius = norm.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'powerlaw':
-                                                powerlaw.random_state = np.random.RandomState(seed=rseed)
-                                                radius = powerlaw.rvs(a=aux, loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'uniform':
-                                                uniform.random_state = np.random.RandomState(seed=rseed)
-                                                radius = uniform.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'wald':
-                                                wald.random_state = np.random.RandomState(seed=rseed)
-                                                radius = wald.rvs(loc=loc, scale=scale, size=1)
-
-                                            if pdfunc == 'poisson':
-                                                poisson.random_state = np.random.RandomState(seed=rseed)
-                                                radius = poisson.rvs(a=aux, size=1)
-                                            
+                                            radius = np.array([_sample_scipy_dist(pdfunc, loc_rng, loc=loc, scale=scale, aux=aux)])
                                         else:
                                             radius = distancex
                                             first_time = False
@@ -378,9 +329,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                     elif type_coord == do:
                                         
                                         probabilities = network.zones['density_pois'].tolist()
-                                        random_zone_id = np.random.choice(a=zones, size=1, p=probabilities)
-
-                                        random_zone_id = random_zone_id[0]
+                                        random_zone_id = _weighted_choice(loc_rng, zones, weights=probabilities)
                                         polygon_zone = network.zones.loc[random_zone_id]['polygon']
                                         point = network._get_random_coord(polygon_zone, seed_location)
 
@@ -390,12 +339,6 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                     raise ValueError('Location attributes must be named origin and destination when setting Geographic Dispersion')
                                     
                                 if (att == 'destination') and (parameters['set_geographic_dispersion']['value'] == True):
-                                    
-                                    random.seed(seed_location)
-                                    rseed = np.random.uniform(0,1)
-                                    rseed = rseed * 1000
-                                    rseed = int(rseed)
-                                    uniform.random_state = np.random.RandomState(seed=rseed)
 
                                     if network.vehicle_speed is not None:
 
@@ -413,7 +356,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                         else:
                                             raise ValueError('Parameter max_dtt must be specified for Geographic dispersion')
 
-                                        radius = uniform.rvs(loc=loc1, scale=scale1, size=1)
+                                        radius = uniform.rvs(loc=loc1, scale=scale1, size=1, random_state=loc_rng)
 
                                     else:
                                         raise ValueError('Geographic dispersion is only supported with fixed speed values. Set with set_fixed_speed')
@@ -429,29 +372,29 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                         if 'weights' in GA.nodes[att]:
 
                                             if parameters[loc]['locs'] == 'schools':
-                                                idxs = random.choices(parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'], k=1)
-                                                point = (network.schools.loc[idxs[0], 'lat'], network.schools.loc[idxs[0], 'lon'])
+                                                idx = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'])
+                                                point = (network.schools.loc[idx, 'lat'], network.schools.loc[idx, 'lon'])
                                             elif parameters[loc]['locs'] == 'hospitals':
-                                                idxs = random.choices(parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'], k=1)
-                                                point = (network.hospitals.loc[idxs[0], 'lat'], network.hospitals.loc[idxs[0], 'lon'])
+                                                idx = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'])
+                                                point = (network.hospitals.loc[idx, 'lat'], network.hospitals.loc[idx, 'lon'])
                                             elif parameters[loc]['locs'] == 'random':
-                                                idxs = random.choices(parameters[loc]['list'+str(replicate_num)], weights=GA.nodes[att]['weights'], k=1)
-                                                point = (parameters[loc]['list_lat'+str(replicate_num)][idxs], parameters[loc]['list_lon'+str(replicate_num)][idxs])
+                                                idx = _weighted_choice(loc_rng, parameters[loc]['list'+str(replicate_num)], weights=GA.nodes[att]['weights'])
+                                                point = (parameters[loc]['list_lat'+str(replicate_num)][idx], parameters[loc]['list_lon'+str(replicate_num)][idx])
                                                 #point = (network.schools.loc[idxs[0], 'lat'], network.schools.loc[idxs[0], 'lon'])
                                             else:
                                                 point = network._get_random_coord(network.polygon, seed_location)
                                         else:
 
                                             if parameters[loc]['locs'] == 'schools':
-                                                idxs = random.choice(parameters[loc]['list_ids'+str(replicate_num)])
+                                                idxs = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)])
                                                 #idxs = np.random.randint(0, parameters[loc]['size'])
                                                 point = (network.schools.loc[idxs, 'lat'], network.schools.loc[idxs, 'lon'])
                                             elif parameters[loc]['locs'] == 'hospitals':
-                                                idxs = random.choice(parameters[loc]['list_ids'+str(replicate_num)])
+                                                idxs = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)])
                                                 point = (network.hospitals.loc[idxs, 'lat'], network.hospitals.loc[idxs, 'lon'])
                                             elif parameters[loc]['locs'] == 'random':
                                                 #idxs = random.choice(parameters[loc]['list'+str(replicate_num)])
-                                                idxs = np.random.randint(0, parameters[loc]['size'])
+                                                idxs = int(loc_rng.integers(0, parameters[loc]['size']))
                                                 #print("heerexx ", idxs)
                                                 #idxs = int(idxs)
                                                 point = (parameters[loc]['list_lat'+str(replicate_num)][idxs], parameters[loc]['list_lon'+str(replicate_num)][idxs])
@@ -480,12 +423,11 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                                 if 'weights' in GA.nodes[att]:
 
-                                    random_zone_id = random.choices(zones, weights=GA.nodes[att]['weights'], k=1)
-                                    random_zone_id = random_zone_id[0]
+                                    random_zone_id = _weighted_choice(loc_rng, zones, weights=GA.nodes[att]['weights'])
 
                                 else:
 
-                                    random_zone_id = random.choice(zones)
+                                    random_zone_id = _weighted_choice(loc_rng, zones)
 
                                 if (decay_scale_m is None) or ('originx' not in attributes):
                                     break
@@ -493,7 +435,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                                 distance_m = centre_distance_m(attributes['originx'], attributes['originy'],
                                                                network.zones.loc[random_zone_id]['center_x'],
                                                                network.zones.loc[random_zone_id]['center_y'])
-                                if random.random() < decay_acceptance(distance_m, decay_scale_m):
+                                if float(loc_rng.random()) < decay_acceptance(distance_m, decay_scale_m):
                                     break
 
                             polygon_zone = network.zones.loc[random_zone_id]['polygon']
@@ -520,19 +462,19 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                             if 'weights' in GA.nodes[att]:
 
                                 if parameters[loc]['locs'] == 'schools':
-                                    idxs = random.choices(parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'], k=1)
-                                    point = (network.schools.loc[idxs[0], 'lat'], network.schools.loc[idxs[0], 'lon'])
+                                    idx = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)], weights=GA.nodes[att]['weights'])
+                                    point = (network.schools.loc[idx, 'lat'], network.schools.loc[idx, 'lon'])
                                 elif parameters[loc]['locs'] == 'random':
-                                    idxs = random.choices(parameters[loc]['list'+str(replicate_num)], weights=GA.nodes[att]['weights'], k=1)
-                                    point = (parameters[loc]['list_lat'+str(replicate_num)][idxs], parameters[loc]['list_lon'+str(replicate_num)][idxs])
+                                    idx = _weighted_choice(loc_rng, parameters[loc]['list'+str(replicate_num)], weights=GA.nodes[att]['weights'])
+                                    point = (parameters[loc]['list_lat'+str(replicate_num)][idx], parameters[loc]['list_lon'+str(replicate_num)][idx])
                                     #point = (network.schools.loc[idxs[0], 'lat'], network.schools.loc[idxs[0], 'lon'])
                             else:
 
                                 if parameters[loc]['locs'] == 'schools':
-                                    idxs = random.choice(parameters[loc]['list_ids'+str(replicate_num)])
+                                    idxs = _weighted_choice(loc_rng, parameters[loc]['list_ids'+str(replicate_num)])
                                     point = (network.schools.loc[idxs, 'lat'], network.schools.loc[idxs, 'lon'])
                                 elif parameters[loc]['locs'] == 'random':
-                                    idxs = random.choice(parameters[loc]['list'+str(replicate_num)])
+                                    idxs = _weighted_choice(loc_rng, parameters[loc]['list'+str(replicate_num)])
                                     point = (parameters[loc]['list_lat'+str(replicate_num)][idxs[0]], parameters[loc]['list_lon'+str(replicate_num)][idxs[0]])
                                     #print("heere ", point)
                                     #point = (network.schools.loc[idxs, 'lat'], network.schools.loc[idxs, 'lon'])
@@ -585,114 +527,34 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                 if 'pdf' in GA.nodes[att]:
 
                     if att != 'reaction_time':
+                        pdf_cfg = GA.nodes[att]['pdf'][0]
+                        pdf_type = pdf_cfg['type']
 
-                        random.seed(seed_attribute)
-                        rseed = np.random.uniform(0,1)
-                        rseed = rseed * 1000
-                        rseed = int(rseed)
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'normal':
-
-                            if ((att == 'time_stamp') and (len(time_stamps) > 0)):
-
-                                    attributes[att] = int(time_stamps[reqid])
-
-                            else:
-                                norm.random_state = np.random.RandomState(seed=rseed)
-                                attributes[att] = norm.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-                                
-                                if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                    attributes[att] = int(attributes[att])
-
-                        
-                        if GA.nodes[att]['pdf'][0]['type'] == 'uniform':
-
-
-                            if 'weights' in GA.nodes[att]:
-
-                                attributes[att] = random.choices(GA.nodes[att]['all_values'], weights=GA.nodes[att]['weights'], k=1)
-                                attributes[att] = attributes[att][0]
-
-                            else:
-
-                                if ((att == 'time_stamp') and (len(time_stamps) > 0)):
-
-                                    attributes[att] = int(time_stamps[reqid])
-
-                                else:
-                                    if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                        attributes[att] = np.random.randint(GA.nodes[att]['pdf'][0]['loc'], GA.nodes[att]['pdf'][0]['scale'] + GA.nodes[att]['pdf'][0]['loc'] + 1)
-
-                                    else:
-                                        uniform.random_state = np.random.RandomState(seed=rseed)
-                                        attributes[att] = uniform.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)
-                                        attributes[att] = attributes[att][0]
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'cauchy':
-
-                            cauchy.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = cauchy.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
+                        if pdf_type == 'uniform' and 'weights' in GA.nodes[att]:
+                            attributes[att] = _weighted_choice(
+                                att_rng, GA.nodes[att]['all_values'], weights=GA.nodes[att]['weights']
+                            )
+                        elif pdf_type in ('normal', 'uniform') and att == 'time_stamp' and len(time_stamps) > 0:
+                            attributes[att] = int(time_stamps[reqid])
+                        elif (
+                            pdf_type == 'uniform'
+                            and (GA.nodes[att]['type'] == 'time' or GA.nodes[att]['type'] == 'integer')
+                        ):
+                            attributes[att] = int(att_rng.integers(
+                                pdf_cfg['loc'], pdf_cfg['scale'] + pdf_cfg['loc'] + 1
+                            ))
+                        else:
+                            val = _sample_scipy_dist(
+                                pdf_type,
+                                att_rng,
+                                loc=pdf_cfg.get('loc', 0.0),
+                                scale=pdf_cfg.get('scale', 1.0),
+                                aux=pdf_cfg.get('aux', 1.0),
+                                a=pdf_cfg.get('a'),
+                            )
                             if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'expon':
-
-                            expon.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = expon.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'gamma':
-
-                            gamma.random_state = np.random.RandomState(seed=rseed)
-                            mux = (GA.nodes[att]['pdf'][0]['loc'] + GA.nodes[att]['pdf'][0]['scale']) / 2
-                            a_scale = mux / GA.nodes[att]['pdf'][0]['aux']
-                            attributes[att] = gamma.rvs(a=GA.nodes[att]['pdf'][0]['aux'], scale=a_scale, size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'gilbrat':
-
-                            gilbrat.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = gilbrat.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'lognorm':
-
-                            lognorm.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = lognorm.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'powerlaw':
-
-                            powerlaw.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = powerlaw.rvs(a=GA.nodes[att]['pdf'][0]['aux'], loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'wald':
-
-                            wald.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = wald.rvs(loc=GA.nodes[att]['pdf'][0]['loc'], scale=GA.nodes[att]['pdf'][0]['scale'], size=1)[0]
-
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
-
-                        if GA.nodes[att]['pdf'][0]['type'] == 'poisson':
-
-                            poisson.random_state = np.random.RandomState(seed=rseed)
-                            attributes[att] = poisson.rvs(mu=GA.nodes[att]['pdf'][0]['a'], size=1)[0]
-                            
-                            if (GA.nodes[att]['type'] == 'time') or (GA.nodes[att]['type'] == 'integer'):
-                                attributes[att] = int(attributes[att])
+                                val = int(val)
+                            attributes[att] = val
                     else:
 
                         attributes[att] = reaction_times[reqid]
@@ -703,7 +565,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                     expression = GA.nodes[att]['expression']
 
                     if att == 'time_stamp':
-                        static = np.random.uniform(0, 1)
+                        static = float(att_rng.uniform(0, 1))
                         #print(static)
                         if static < GA.nodes[att]['static_probability']:
                             expression = '0'
