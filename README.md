@@ -258,7 +258,25 @@ GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
 
 ## Data and licenses
 
-The REQreate code is released under the [MIT License](LICENSE).
+The REQreate code is released under the [MIT License](LICENSE). Core instance
+generation, feature extraction, and exact subproblem verification
+([`ci/highs_check/`](ci/highs_check/README.md)) run end-to-end with open-source
+dependencies (`HiGHS` under the MIT License via `SciPy` under BSD-3-Clause,
+`OSMnx`, `pandas`, `scikit-learn`).
+
+Optional external tools and noncommercial dependencies:
+
+- **External H-ODBRP solvers (`MDHODBRP-P` / `Gurobi`)**: Strictly optional. The
+  external C++ heuristic and exact MILP (`MDHODBRP_model_v2.cpp`, which uses
+  commercial **Gurobi**) are not required to install or run REQreate; the
+  standalone HiGHS check in `ci/highs_check/` provides an open-source exact
+  subproblem check.
+- **Instance-space analysis package (`instancespace 0.4.1`)**: Strictly optional
+  and omitted from `pyproject.toml`. Running `src/isa_pipeline.py --method
+  package` uses `instancespace` (`0.4.1`), which is licensed under the
+  **PolyForm Noncommercial License 1.0.0** and should be installed in a separate
+  virtualenv when needed. The default `--method pilot` backend runs with NumPy
+  alone.
 
 REQreate downloads its networks and points of interest from
 [OpenStreetMap](https://www.openstreetmap.org/) at run time; no OpenStreetMap

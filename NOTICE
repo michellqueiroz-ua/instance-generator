@@ -23,3 +23,15 @@ legacy/ contains research scripts that analysed third-party trip datasets
 (NYC TLC taxi trips, Chicago TNP trips, Austin and San Francisco Bay Area
 data, Uber Movement). None of those datasets are included. Anyone obtaining
 them must follow each provider's terms of use.
+
+Optional solvers and analysis dependencies
+------------------------------------------
+* Exact subproblem verification (ci/highs_check/): runs on open-source HiGHS
+  (MIT License) via scipy.optimize.milp (BSD-3-Clause).
+* External C++ solver (MDHODBRP-P / Gurobi): strictly optional and external to
+  this repository; not required to install or run REQreate.
+* Optional instancespace package (0.4.1): used only by src/isa_pipeline.py
+  --method package, licensed under the PolyForm Noncommercial License 1.0.0.
+  It is not bundled or declared in pyproject.toml and should be installed in
+  a separate virtualenv if used.
+* Binary wheels for shapely and geopandas dynamically link GEOS (LGPL-2.1).

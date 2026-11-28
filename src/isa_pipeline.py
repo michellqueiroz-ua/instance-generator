@@ -25,12 +25,13 @@ SIFTED -> PILOT, which includes Box-Cox/z normalisation, outlier removal and
 correlation-based feature selection before the projection.  **Use this for
 anything going into the thesis.**
 
-The package pins ``numpy<2`` and ``pandas<3``, so it cannot share an
-environment with REQreate.  Install it in its own virtualenv and run this
-script from there:
+The package is optional (PolyForm Noncommercial License 1.0.0) and pins
+``numpy<2`` and ``pandas<3``, so it stays out of ``pyproject.toml`` and cannot
+share an environment with REQreate.  Install it in its own virtualenv and run
+this script from there:
 
     python -m venv .venv-isa
-    .venv-isa/Scripts/pip install instancespace
+    .venv-isa/Scripts/pip install "instancespace==0.4.1"
     .venv-isa/Scripts/python src/isa_pipeline.py --method package
 
 ``--method pilot`` (default) computes the **analytic PILOT solution**
@@ -450,10 +451,11 @@ def _package_projection(
     except ImportError as exc:
         raise PipelineError(
             "the instancespace package is not importable here "
-            f"({exc}). It requires numpy<2 and pandas<3, so install it in its own "
+            f"({exc}). It is optional (PolyForm Noncommercial License 1.0.0) and "
+            "requires numpy<2 and pandas<3, so install it in its own "
             "virtualenv rather than alongside REQreate:\n"
             "    python -m venv .venv-isa\n"
-            "    .venv-isa/Scripts/pip install instancespace\n"
+            "    .venv-isa/Scripts/pip install \"instancespace==0.4.1\"\n"
             "    .venv-isa/Scripts/python src/isa_pipeline.py --method package\n"
             "Or use --method pilot, which needs no extra dependency."
         ) from exc

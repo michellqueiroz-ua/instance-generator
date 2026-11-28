@@ -29,6 +29,8 @@ dependencies = [
     "geopandas",
     "scipy",
     "geopy",
+    "pyproj",
+    "requests",
     # Required by osmnx.nearest_nodes for unprojected graphs, which the core
     # generation path calls throughout. Not optional despite osmnx listing it as such.
     "scikit-learn",
