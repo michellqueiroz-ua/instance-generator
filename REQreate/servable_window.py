@@ -20,6 +20,8 @@ import os
 
 import numpy as np
 
+from .invariants import assert_instance_invariants, validate_request_invariants
+
 DEFAULT_MARGIN_S = 300
 
 
