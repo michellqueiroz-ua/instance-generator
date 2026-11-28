@@ -11,6 +11,24 @@ import platform
 import shutil
 
 
+def _resolve_solver_source_dir():
+    """Locate the optional MDHODBRP-P solver source directory via env vars or standard relative paths."""
+    candidates = []
+    for env_var in ("REQREATE_SOLVER_DIR", "ODBRP_SOLVER_DIR"):
+        val = os.environ.get(env_var)
+        if val:
+            candidates.append(val)
+    candidates.extend([
+        "../ODBRP_P/MDHODBRP-P",
+        os.path.expanduser("~/ODBRP_P/MDHODBRP-P"),
+        os.path.expanduser("~/Desktop/ODBRP_P/MDHODBRP-P"),
+    ])
+    for path in candidates:
+        if os.path.exists(path):
+            return os.path.abspath(path)
+    return None
+
+
 class SolverConfig:
     """Configuration for the C++ solver."""
     
@@ -39,7 +57,19 @@ class SolverConfig:
         
     def _detect_solver_path(self):
         """Detect solver executable based on platform."""
-        possible_paths = [
+        possible_paths = []
+        env_bin = os.environ.get("REQREATE_SOLVER_BIN")
+        if env_bin:
+            possible_paths.append(env_bin)
+        for env_var in ("REQREATE_SOLVER_DIR", "ODBRP_SOLVER_DIR"):
+            env_dir = os.environ.get(env_var)
+            if env_dir:
+                possible_paths.extend([
+                    os.path.join(env_dir, "a.out"),
+                    os.path.join(env_dir, "solver"),
+                    os.path.join(env_dir, "solver.exe"),
+                ])
+        possible_paths.extend([
             'solver/bin/a.out',           # Compiled from ODBRP_P
             'solver/bin/solver',          # Generic Linux
             'solver/bin/solver.exe',      # Generic Windows
@@ -47,7 +77,7 @@ class SolverConfig:
             './a.out',
             './solver.exe',
             './solver',
-        ]
+        ])
         
         for path in possible_paths:
             if os.path.exists(path):
@@ -84,22 +114,12 @@ def compile_solver(progress_callback=None):
         }
     
     # Find ODBRP source directory
-    source_paths = [
-        '../ODBRP_P/MDHODBRP-P',
-        'C:/Users/micqu/Desktop/ODBRP_P/MDHODBRP-P',
-        os.path.expanduser('~/Desktop/ODBRP_P/MDHODBRP-P'),
-    ]
-    
-    source_dir = None
-    for path in source_paths:
-        if os.path.exists(path):
-            source_dir = path
-            break
-    
+    source_dir = _resolve_solver_source_dir()
+
     if not source_dir:
         return {
             'status': 'error',
-            'message': 'ODBRP source code not found. Expected at: ../ODBRP_P/MDHODBRP-P/'
+            'message': 'ODBRP source code not found. Set REQREATE_SOLVER_DIR or place MDHODBRP-P at ../ODBRP_P/MDHODBRP-P/'
         }
     
     log(f"📂 Found source: {source_dir}")
@@ -209,22 +229,12 @@ def compile_solver_wsl(progress_callback=None):
         }
     
     # Find ODBRP source directory
-    source_paths = [
-        'C:/Users/micqu/Desktop/ODBRP_P/MDHODBRP-P',
-        '../ODBRP_P/MDHODBRP-P',
-        os.path.expanduser('~/Desktop/ODBRP_P/MDHODBRP-P'),
-    ]
-    
-    source_dir = None
-    for path in source_paths:
-        if os.path.exists(path):
-            source_dir = os.path.abspath(path)
-            break
-    
+    source_dir = _resolve_solver_source_dir()
+
     if not source_dir:
         return {
             'status': 'error',
-            'message': 'ODBRP source code not found. Expected at: C:/Users/micqu/Desktop/ODBRP_P/MDHODBRP-P/'
+            'message': 'ODBRP source code not found. Set REQREATE_SOLVER_DIR or place MDHODBRP-P at ../ODBRP_P/MDHODBRP-P/'
         }
     
     log(f"📂 Found source: {source_dir}")

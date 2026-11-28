@@ -44,8 +44,8 @@ from run_pilot import FLEETS_JSON, NETWORK  # noqa: E402
 
 NETWORK_DIR = WORK_DIR / NETWORK
 BUNDLE = WORK_DIR / "hpc_bundle"
-# MDHODBRP-P solver source (odbrp-parallel.cpp + Makefile); override with ODBRP_SOLVER_DIR.
-SOLVER_DIR = Path(os.environ.get("ODBRP_SOLVER_DIR", r"C:\Users\micqu\Desktop\ODBRP_P\MDHODBRP-P"))
+# MDHODBRP-P solver source (odbrp-parallel.cpp + Makefile); override with ODBRP_SOLVER_DIR or REQREATE_SOLVER_DIR.
+SOLVER_DIR = Path(os.environ.get("ODBRP_SOLVER_DIR", os.environ.get("REQREATE_SOLVER_DIR", "../ODBRP_P/MDHODBRP-P")))
 
 SA_SEEDS = 3
 # Same SA settings as the published MDHODBRP runs. They passed "--lamba"

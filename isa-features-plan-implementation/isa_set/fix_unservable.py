@@ -168,7 +168,7 @@ def apply_file(path, orig_dir, lines, changes, col_index):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--batch", type=int, required=True)
-    ap.add_argument("--work", default=os.environ.get("ISA_WORK", "/work3/micqu/isa"))
+    ap.add_argument("--work", default=os.environ.get("ISA_WORK", "."))
     ap.add_argument("--network", default="Capital Region of Denmark")
     ap.add_argument("--margin", type=int, default=MARGIN_S, help="seconds added to the best station time (default 300)")
     ap.add_argument("--include-walking", action="store_true", help="best time includes the walk to and from the stations")

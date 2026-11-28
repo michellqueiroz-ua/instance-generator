@@ -10,10 +10,10 @@ numbered list, one command per code block, exact names, and no solver or generat
 |---|---|
 | Code and docs (this repo, branch `isa-merge-041` locally, `isa-features` on GitHub) | `isa-features-plan-implementation/` (docs, `isa_set/`, `src/isa_pipeline.py` is at the repo root `src/`) |
 | Generator (REQreate) | `REQreate/` at the repo root |
-| Data and results on the HPC | `/work3/micqu/isa/` (see the runbook) |
-| Solver and exact model (separate repo, she commits there) | `C:\Users\micqu\Desktop\ODBRP_P\MDHODBRP-P` (`odbrp-parallel.cpp`, `model/`), built on the HPC |
-| Chapter (Overleaf, git bridge) | `C:\Users\micqu\Desktop\Overleaf Projects\isa-hodbrp-chapter` (branch `main`, remote `overleaf`; `HANDOFF.md` inside is the writing session's own hand-off) |
-| Local GTFS work (not on GitHub, uncommitted, gitignored) | `scratch_gtfs_router.py`, `scratch_osm_to_gtfs_stops.py`, `scratch_osm_gtfs_all_pairs.py`, `scratch_odbrp_vs_gtfs.py`, `scratch_gtfs_features.py`, folders `scratch_odbrp_gtfs/`, `scratch_gtfs_features/`, data in `data/2026-11-10/` at the repo root (main checkout); copy on the HPC in `/work3/micqu/isa/gtfs/` |
+| Data and results on the HPC | `$ISA_WORK/` (see the runbook) |
+| Solver and exact model (separate repo, she commits there) | `$REQREATE_SOLVER_DIR` (`../ODBRP_P/MDHODBRP-P`, `odbrp-parallel.cpp`, `model/`), built on the HPC |
+| Chapter (Overleaf, git bridge) | `<chapter-repo>/isa-hodbrp-chapter` (branch `main`, remote `overleaf`; `HANDOFF.md` inside is the writing session's own hand-off) |
+| Local GTFS work (not on GitHub, uncommitted, gitignored) | `scratch_gtfs_router.py`, `scratch_osm_to_gtfs_stops.py`, `scratch_osm_gtfs_all_pairs.py`, `scratch_odbrp_vs_gtfs.py`, `scratch_gtfs_features.py`, folders `scratch_odbrp_gtfs/`, `scratch_gtfs_features/`, data in `data/2026-11-10/` at the repo root (main checkout); copy on the HPC in `$ISA_WORK/gtfs/` |
 
 ## State at the end of the session
 
@@ -27,10 +27,10 @@ numbered list, one command per code block, exact names, and no solver or generat
   fleets, all with results), collection (`collect_batch.py --batch 2`), first instance space of SA against GR (table in
   `09_batch2_handoff.md`): SA beats GR on 287 of 300 keys (total), 299 (served), 300 (quality); GR competitive only on the served share
   where the fleet is ample (purity 0.85); on total cost its 32 good keys are scattered (purity 0.21).
-- **Running or unknown at hand-off:** (a) SA1000 timing probe on batch 91 (rows 7-8, results in `/work3/micqu/isa/solver/batch_91/`);
-  (b) the 10 jobs of the public transport features (`/work3/micqu/isa/gtfs/`): the first attempt failed because `pyarrow` was missing
+- **Running or unknown at hand-off:** (a) SA1000 timing probe on batch 91 (rows 7-8, results in `$ISA_WORK/solver/batch_91/`);
+  (b) the 10 jobs of the public transport features (`$ISA_WORK/gtfs/`): the first attempt failed because `pyarrow` was missing
   in `~/venvs/reqreate`; `pip install pyarrow` and the resubmission were given to the user and may not have been done: check `bjobs` and
-  `ls /work3/micqu/isa/gtfs/features`. Ask her.
+  `ls $ISA_WORK/gtfs/features`. Ask her.
 - **Unpushed commits** in the code repo (5 at hand-off): `git push origin isa-merge-041:isa-features`.
 
 ## Next tasks, in order
@@ -51,7 +51,7 @@ numbered list, one command per code block, exact names, and no solver or generat
 4. **PT coverage as ISA features** (author decision: yes): `pt_no_stop_share`, `pt_direct_share`, `pt_transfer_share`, `pt_no_connection_share`, mean door-to-door
    minutes and transfers per instance (definitions in `scratch_gtfs_features.py`; one planned Tuesday timetable, no delays). Data may go to the HPC by scp, not to GitHub.
 5. **ODBRP against the fixed lines** on batch 2 results (D45: same leaving moment, wait included; D46: `Departure from home` unused): download one instance csv and
-   its result (for example `ISA_b90_i001`, in `/work3/micqu/isa/solver/batch_90/results/`) into `scratch_odbrp_gtfs/hpc/` and run `scratch_odbrp_vs_gtfs.py`
+   its result (for example `ISA_b90_i001`, in `$ISA_WORK/solver/batch_90/results/`) into `scratch_odbrp_gtfs/hpc/` and run `scratch_odbrp_vs_gtfs.py`
    (pilot result on central Copenhagen in the morning: public transport faster for most passengers; pickups after the latest departure 51%).
 6. **Chapter.** Overleaf project connected (remote `overleaf`); sections 0-4 drafted by the writing session, 5-8 are outlines. Send it measured numbers (it must not quote any it was not given).
    Uncommitted in that folder at hand-off: `HANDOFF.md`, `springer_template/`, edits in `sections/02-literature.tex`. The user pushes (token); never push for her.

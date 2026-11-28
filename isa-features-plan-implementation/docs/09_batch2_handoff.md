@@ -18,7 +18,7 @@ Read this first if your context stops at batch 1. Decisions are in `01_decisions
 
 Fleet percent of 5000 requests means 500-2000 vehicles. The solver at 5000 requests is **not measured**.
 
-## Smoke instances (generated, in `/work3/micqu/isa/Capital Region of Denmark/csv_format/`)
+## Smoke instances (generated, in `$ISA_WORK/Capital Region of Denmark/csv_format/`)
 
 | Instance | Requests | inbound_share | concentration | Generation |
 |---|---|---|---|---|
@@ -26,8 +26,8 @@ Fleet percent of 5000 requests means 500-2000 vehicles. The solver at 5000 reque
 | `ISA_b91_i001_1.csv` | 5000 | 0.0 | 0.1 | 2250 s, 2.85 GB |
 | `ISA_b92_i001_1.csv` | 10000 | 0.5 | 0.8 | 3012 s, 2.86 GB |
 
-Their fleets are in `/work3/micqu/isa/design/batch_90_fleets.json` (and 91, 92). Trip statistics and maps:
-`python isa_set/plot_requests.py ISA_b90_i001` writes `/work3/micqu/isa/results/maps/<name>.png`.
+Their fleets are in `$ISA_WORK/design/batch_90_fleets.json` (and 91, 92). Trip statistics and maps:
+`python isa_set/plot_requests.py ISA_b90_i001` writes `$ISA_WORK/results/maps/<name>.png`.
 Effective drive speed of the network is 27-28 km/h (D34), not the 20 km/h in `design.json`.
 
 ## First job: solver scaling test (settles the solver budget, D35 risk)
@@ -41,7 +41,7 @@ timings are comparable either way, served shares are not):
 for b in 90 91 92; do python ~/instance-generator/isa-features-plan-implementation/isa_set/make_solver_jobs.py --batch $b --sa-seeds 1; done
 ```
 ```bash
-for b in 90 91 92; do SOLVER=~/solver PER_JOB=1 MEM_GB=4 WALL_H=8 bash /work3/micqu/isa/solver/batch_$b/submit.sh; done
+for b in 90 91 92; do SOLVER=~/solver PER_JOB=1 MEM_GB=4 WALL_H=8 bash $ISA_WORK/solver/batch_$b/submit.sh; done
 ```
 
 Each batch gets 6 rows (3 fleets x SA seed 1 + GR), so 18 jobs, 1 core and 4 GB each, 8 h limit; the memory and time
@@ -55,7 +55,7 @@ are the measurement, so the reservation is generous. After the runs: read the lo
 2. Fleet lower bound (D27) from batch 2 data, not batch 1.
 3. SA + model (07): the model works on 6-8 requests of a solution, so the instance size matters only for the SA start.
 
-Everything in `/work3/micqu/isa/results/` from batch 1 used the +3600 s deadline (D28) and is to be rerun.
+Everything in `$ISA_WORK/results/` from batch 1 used the +3600 s deadline (D28) and is to be rerun.
 
 ## Result of the solver scaling test (2026-11-12, from the SA + model session)
 
