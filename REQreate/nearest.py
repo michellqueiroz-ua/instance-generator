@@ -41,7 +41,8 @@ def nearest_node(G, lon, lat):
     is built once per graph here and kept; request sampling asks for ~25 nodes
     per request.
     """
-    if ox.projection.is_projected(G.graph["crs"]):
+    crs = G.graph.get("crs")
+    if crs is not None and ox.projection.is_projected(crs):
         return ox.nearest_nodes(G, lon, lat)
     entry = _NODE_INDEX.get(id(G))
     if entry is None or entry[0] is not G:  # the stored graph keeps its id from being reused
