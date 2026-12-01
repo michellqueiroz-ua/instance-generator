@@ -56,6 +56,24 @@ def read_requests(path):
     return reqs
 
 
+def validate_disjoint_stops(reqs):
+    """Assert every request has non-empty, disjoint pickup and drop-off stop sets (P_r \\cap D_r = \\emptyset)."""
+    for rq in reqs:
+        so = set(rq["so"])
+        sd = set(rq["sd"])
+        if not so or not sd:
+            raise ValueError(
+                f"request {rq['id']} (row {rq['row']}) has empty stop list: "
+                f"stops_orgn={rq['so']}, stops_dest={rq['sd']}"
+            )
+        overlap = sorted(so & sd)
+        if overlap:
+            raise ValueError(
+                f"request {rq['id']} (row {rq['row']}) shares stations between "
+                f"pickup and drop-off stop lists: {overlap}"
+            )
+
+
 def parse_ints(s):
     return [int(v) for v in s.replace(",", " ").replace(":", " ").split()]
 
@@ -104,6 +122,10 @@ def main():
         r["la"] += a.latest_arrival_shift
     subset = parse_ints(a.request_subset) if a.request_subset else None
     reqs = [allreq[i] for i in subset] if subset else allreq
+    try:
+        validate_disjoint_stops(reqs)
+    except ValueError as exc:
+        sys.exit(f"invalid request stop sets: {exc}")
     R = len(reqs)
     local = {r["row"]: i for i, r in enumerate(reqs)}
     # start file

@@ -20,8 +20,9 @@ gap 1 (its optimum is not larger), and the Gurobi optimal routes never visit the
 with gap 1 at cost 14767. Hence both optima are 14767.
 
 Usage: python ci/highs_check/test_highs_part05.py   (needs numpy and scipy; exit code 0 = pass)
+       python -m pytest ci/highs_check/test_highs_part05.py -v
 """
-import os, re, subprocess, sys, time
+import csv, importlib.util, os, re, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUROBI_OBJECTIVE = 14767
@@ -29,7 +30,16 @@ GUROBI_MODEL_SIZE = "requests 9  vehicles 2  nodes 74  x 4558  variables 4724  r
 TOL = 1e-6 * GUROBI_OBJECTIVE   # integer travel times: any real difference is >= 1
 
 
-def main():
+def _load_highs_part_check():
+    spec = importlib.util.spec_from_file_location(
+        "highs_part_check", os.path.join(HERE, "highs_part_check.py")
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_part05():
     cmd = [sys.executable, os.path.join(HERE, "highs_part_check.py"),
            "--instance", os.path.join(HERE, "part05_requests.csv"),
            "--travel_time", os.path.join(HERE, "part05_travel_time.csv"),
@@ -39,10 +49,8 @@ def main():
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
                        env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))
     sec = time.time() - t0
-    print(p.stdout, end="")
     if p.returncode != 0:
-        print(p.stderr, file=sys.stderr)
-        sys.exit(f"FAIL: highs_part_check.py exited with {p.returncode}")
+        return sec, [f"highs_part_check.py exited with {p.returncode}"], p.stdout, p.stderr, p.returncode
     size = re.search(r"^(requests .* rows \d+)", p.stdout, re.M)
     st = re.search(r"^status (\d+)", p.stdout, re.M)
     obj = re.search(r"^objective ([-\d.e+]+)\s+bound ([-\d.e+]+)\s+served (\d+)\s+third_party (\d+)", p.stdout, re.M)
@@ -61,6 +69,66 @@ def main():
             errors.append(f"HiGHS bound {bound} differs from Gurobi {GUROBI_OBJECTIVE} (optimum not proven)")
         if (served, third) != (9, 0):
             errors.append(f"served {served} third party {third}, Gurobi served 9 third party 0")
+    return sec, errors, p.stdout, p.stderr, p.returncode
+
+
+def test_part05_disjoint_stops():
+    mod = _load_highs_part_check()
+    reqs = mod.read_requests(os.path.join(HERE, "part05_requests.csv"))
+    mod.validate_disjoint_stops(reqs)
+
+    bad_overlap = [dict(row=0, id=0, so=[1, 2], sd=[2, 3])]
+    try:
+        mod.validate_disjoint_stops(bad_overlap)
+    except ValueError as exc:
+        assert "shares stations" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for overlapping pickup and drop-off stops")
+
+    for bad_empty in (
+        [dict(row=0, id=1, so=[], sd=[2])],
+        [dict(row=0, id=2, so=[1], sd=[])],
+    ):
+        try:
+            mod.validate_disjoint_stops(bad_empty)
+        except ValueError as exc:
+            assert "empty stop list" in str(exc)
+        else:
+            raise AssertionError("expected ValueError for empty stop list")
+
+
+def test_cli_rejects_overlapping_stops():
+    with tempfile.TemporaryDirectory() as tmp:
+        req_csv = os.path.join(tmp, "bad_req.csv")
+        with open(req_csv, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["", "earliest_departure", "latest_departure", "latest_arrival",
+                        "direct_travel_time", "stops_orgn", "stops_dest"])
+            w.writerow([0, 0, 100, 500, 100, "[1, 2]", "[2, 3]"])
+        cmd = [
+            sys.executable, os.path.join(HERE, "highs_part_check.py"),
+            "--instance", req_csv,
+            "--travel_time", os.path.join(HERE, "part05_travel_time.csv"),
+            "--vehicles", "4:0",
+        ]
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        assert p.returncode != 0
+        assert "shares stations" in (p.stderr + p.stdout)
+
+
+def test_highs_part05():
+    sec, errors, stdout, stderr, returncode = _run_part05()
+    assert returncode == 0, f"exit {returncode}: {stderr}\n{stdout}"
+    assert errors == [], "; ".join(errors)
+
+
+def main():
+    mod = _load_highs_part_check()
+    mod.validate_disjoint_stops(mod.read_requests(os.path.join(HERE, "part05_requests.csv")))
+    sec, errors, stdout, stderr, returncode = _run_part05()
+    print(stdout, end="")
+    if stderr and returncode != 0:
+        print(stderr, file=sys.stderr)
     print(f"wall time {sec:.1f} s")
     if errors:
         sys.exit("FAIL: " + "; ".join(errors))
