@@ -19,6 +19,7 @@ except ImportError:
     RAY_AVAILABLE = False
 import requests
 import warnings
+from .map_attribution import save_attributed_graph
 
     
 def _retrieve_new_bus_stations(network, node_walk, max_walking, request_walk_speed, to_node_walk):
@@ -728,8 +729,13 @@ def plot_pt_fixed_lines(G, pt_fixed_lines, save_dir):
 
         nc = ['r' if (str(node) in lines['osm_nodes']) else '#336699' for node in G.nodes()]
         ns = [12 if (str(node) in lines['osm_nodes']) else 6 for node in G.nodes()]
-        fig, ax = ox.plot_graph(G, node_size=ns, show=False, node_color=nc, node_zorder=2, save=True, filepath=pt_lines_folder+'/'+str(index)+'_'+str(lines['name'])+'.pt_fixed_lines.png')
-        plt.close(fig)
+        save_attributed_graph(
+            G,
+            pt_lines_folder+'/'+str(index)+'_'+str(lines['name'])+'.pt_fixed_lines.png',
+            node_size=ns,
+            node_color=nc,
+            node_zorder=2,
+        )
 
 def get_fixed_lines_osm(G_walk, G_drive, polygon, save_dir, output_file_base):
 
@@ -870,13 +876,23 @@ def plot_fixed_lines(network, save_dir):
     stops_folder = os.path.join(save_dir_images, 'fixed_lines')
     nc = ['r' if (node in fl_stations_drive) else '#336699' for node in network.G_drive.nodes()]
     ns = [12 if (node in fl_stations_drive) else 6 for node in network.G_drive.nodes()]
-    fig, ax = ox.plot_graph(network.G_drive, node_size=ns, show=False, node_color=nc, node_zorder=2, save=True, filepath=stops_folder+'/fixed_lines_nodes_drive.png')
-    plt.close(fig)
+    save_attributed_graph(
+        network.G_drive,
+        stops_folder+'/fixed_lines_nodes_drive.png',
+        node_size=ns,
+        node_color=nc,
+        node_zorder=2,
+    )
 
     nc = ['r' if (node in fl_stations_walk) else '#336699' for node in network.G_walk.nodes()]
     ns = [12 if (node in fl_stations_walk) else 6 for node in network.G_walk.nodes()]
-    fig, ax = ox.plot_graph(network.G_walk, node_size=ns, show=False, node_color=nc, node_zorder=2, save=True, filepath=stops_folder+'/fixed_lines_nodes_walk.png')
-    plt.close(fig)
+    save_attributed_graph(
+        network.G_walk,
+        stops_folder+'/fixed_lines_nodes_walk.png',
+        node_size=ns,
+        node_color=nc,
+        node_zorder=2,
+    )
 
 
 # Create ray-decorated versions if ray is available

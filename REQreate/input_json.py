@@ -27,6 +27,7 @@ from .urgency import urgency
 from .geographic_dispersion import geographic_dispersion
 from .logger_utils import init_logger
 from .isa_features_hook import export_generated_instance_features
+from .map_attribution import save_attributed_graph
 
 def get_multiplier_time_unit(time_unit):
 
@@ -1179,15 +1180,23 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
     '''
 
     #plot network
-    fig, ax = ox.plot_graph(inst.network.G_drive, show=False, close=False,  figsize=(8, 8), node_color='#000000', node_size=20, bgcolor="#ffffff", edge_color="#999999", edge_alpha=None, dpi=1440)
-
     save_dir = os.getcwd()+'/'+inst.output_folder_base
     save_dir_images = os.path.join(save_dir, 'images')
     network_folder = os.path.join(save_dir_images, 'network')
 
     if not os.path.isdir(network_folder):
         os.makedirs(network_folder, exist_ok=True)
-    plt.savefig(network_folder+'/network_drive')
+    save_attributed_graph(
+        inst.network.G_drive,
+        network_folder+'/network_drive.png',
+        figsize=(8, 8),
+        node_color='#000000',
+        node_size=20,
+        bgcolor="#ffffff",
+        edge_color="#999999",
+        edge_alpha=None,
+        dpi=1440,
+    )
 
     if not os.path.isdir(inst.save_dir+'/json_format/'+base_save_folder_name):
         os.makedirs(inst.save_dir+'/json_format/'+base_save_folder_name, exist_ok=True)

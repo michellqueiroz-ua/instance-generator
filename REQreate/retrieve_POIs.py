@@ -4,6 +4,7 @@ import os
 import osmnx as ox
 from .overpass_config import configure_overpass
 from .nearest import centroid_coordinates, nearest_nodes
+from .map_attribution import save_attributed_graph
 import pandas as pd
 import networkx as nx
 import numpy as np
@@ -171,10 +172,18 @@ def plot_pois(network, save_dir_images):
 
     nc = ['#FF0000' if (node in pois_nodes) else '#000000' for node in network.G_walk.nodes()]
     ns = [20 if (node in pois_nodes) else 12 for node in network.G_walk.nodes()]
-    fig, ax = ox.plot_graph(network.G_walk, node_size=ns, figsize=(8, 8), show=False, bgcolor="#ffffff", node_color=nc, node_zorder=2, save=True,edge_color="#999999", edge_alpha=None, dpi=1440, filepath=pois_folder+'/pois_walk.png')
-    
-
-    plt.close(fig)
+    save_attributed_graph(
+        network.G_walk,
+        pois_folder+'/pois_walk.png',
+        node_size=ns,
+        figsize=(8, 8),
+        bgcolor="#ffffff",
+        node_color=nc,
+        node_zorder=2,
+        edge_color="#999999",
+        edge_alpha=None,
+        dpi=1440,
+    )
 
     pois_nodes = []
     for index, poi in network.bus_stations.iterrows():
@@ -182,14 +191,18 @@ def plot_pois(network, save_dir_images):
 
     nc = ['#FF0000' if (node in pois_nodes) else '#000000' for node in network.G_drive.nodes()]
     ns = [20 if (node in pois_nodes) else 20 for node in network.G_drive.nodes()]
-    fig, ax = ox.plot_graph(network.G_drive, node_size=ns, figsize=(8, 8), show=False, bgcolor="#ffffff", node_color=nc, node_zorder=2,edge_color="#999999", edge_alpha=None, dpi=1440, filepath=pois_folder+'/pois_drive.png')
-    
-    #for poi in pois_nodes:
-
-    #    ax.scatter(network.G_drive.nodes[poi]['x'], network.G_drive.nodes[poi]['y'], c='black', s=60, marker=",")
-    
-    plt.savefig(pois_folder+'/pois_drive.png')
-    plt.close(fig)
+    save_attributed_graph(
+        network.G_drive,
+        pois_folder+'/pois_drive.png',
+        node_size=ns,
+        figsize=(8, 8),
+        bgcolor="#ffffff",
+        node_color=nc,
+        node_zorder=2,
+        edge_color="#999999",
+        edge_alpha=None,
+        dpi=1440,
+    )
 
 def attribute_density_zones(network, pois):
 

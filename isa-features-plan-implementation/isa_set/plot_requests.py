@@ -91,6 +91,23 @@ def plot(name, origin, destination, out_path, sample=300, seed=1):
     ax.set_aspect(1 / np.cos(np.radians(origin[:, 0].mean())))
     ax.set_title(f"{name}: {len(origin)} requests (dashed: central bounding box)")
     ax.legend(loc="upper left")
+    try:
+        from REQreate.map_attribution import add_osm_attribution
+    except ImportError:
+        ax.text(
+            0.99,
+            0.01,
+            "Map data \u00a9 OpenStreetMap contributors (ODbL)",
+            transform=ax.transAxes,
+            ha="right",
+            va="bottom",
+            fontsize=7,
+            color="#333333",
+            bbox=dict(facecolor="white", alpha=0.75, edgecolor="none", pad=1.5),
+            zorder=100,
+        )
+    else:
+        add_osm_attribution(fig, ax)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=130, bbox_inches="tight")
     plt.close(fig)

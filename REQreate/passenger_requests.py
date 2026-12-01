@@ -38,6 +38,7 @@ import gc
 from datetime import datetime
 from .nearest import nearest_node
 from .servable_window import station_time_source, widen_unservable_latest_arrival
+from .map_attribution import add_osm_attribution
 
 
 def _peak_memory_mb():
@@ -127,7 +128,8 @@ def plot_requests(network, save_dir_images, origin_points, destination_points):
     for origin in origin_points:
         ax.scatter(origin[1], origin[0], c='red', s=8, marker=",")
 
-    plt.savefig(requests_folder+'/requests_origin_locations')
+    add_osm_attribution(fig, ax)
+    fig.savefig(requests_folder+'/requests_origin_locations', bbox_inches='tight')
     plt.close(fig) 
 
     #plot destination locations
@@ -137,7 +139,8 @@ def plot_requests(network, save_dir_images, origin_points, destination_points):
 
         ax.scatter(destination[1], destination[0], c='green', s=8, marker="o")
 
-    plt.savefig(requests_folder+'/requests_destination_locations')
+    add_osm_attribution(fig, ax)
+    fig.savefig(requests_folder+'/requests_destination_locations', bbox_inches='tight')
     plt.close(fig)
 
 

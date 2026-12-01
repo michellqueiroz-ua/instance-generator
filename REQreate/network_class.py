@@ -10,6 +10,7 @@ from shapely.geometry import Point
 from shapely.geometry import Polygon
 from geopy.distance import geodesic
 from .nearest import nearest_node
+from .map_attribution import add_osm_attribution
 import geopy.distance
 
 import pyproj
@@ -340,6 +341,7 @@ class Network:
         path_zones_csv_file = os.path.join(save_dir_csv, output_folder_base+'.zones.csv')
 
         fig, ax = ox.plot_graph(self.G_drive, show=False, close=False, node_color='#000000', node_size=6, bgcolor="#ffffff", edge_color="#999999")
+        add_osm_attribution(fig, ax)
 
         zones = []
         earth_radius = 6371009  # meters
