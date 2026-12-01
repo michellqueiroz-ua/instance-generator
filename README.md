@@ -1,3 +1,14 @@
+---
+title: REQreate Instance Generator
+emoji: 🚌
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+---
+
 # REQreate 🚌
 
 REQreate is a tool to generate instances for on-demand transportation problems. Such problems consist of optimizing the routes of vehicles according to passengers' demand for transportation under space and time restrictions (requests). REQreate is flexible and can be configured to generate instances for a large number of problems in this problem class. For example, the Dial-a-Ride Problem (DARP) and On-demand Bus Routing Problem (ODBRP). The tool makes use of real-life networks from OpenStreetMaps to generate instances for an extensive catalogue of existing and upcoming on-demand transportation problems.
@@ -224,6 +235,14 @@ cd instance-generator
 pip install -e ".[app]"
 ```
 
+### Contributing and working with coding agents
+
+- Work on dedicated topic branches; keep `main`/`master` clean and never stage raw outputs or scratch artifacts (`local_only/`, `data/`, `scratch_*`, `solver/bin/`).
+- Keep core generation, feature extraction, and exact subproblem checks open-source (`HiGHS`/`SciPy`, `OSMnx`, `pandas`, `scikit-learn`); keep commercial solvers (`Gurobi`) and noncommercial packages (`instancespace 0.4.1`, PolyForm NC 1.0.0) strictly optional and documented.
+- Preserve OpenStreetMap `ODbL` attribution on derived datasets and static map outputs (route new Matplotlib/OSMnx figures through `REQreate/map_attribution.py`).
+- Run `pytest` (`tests/`, `isa-features-plan-implementation/`, and `ci/highs_check/test_highs_part05.py`) and validate instance invariants (`REQreate/invariants.py`: time-window feasibility, disjoint stop sets `P_r ∩ D_r = ∅`, deterministic seed reproducibility, zero `NaN`/`Inf`).
+- Never commit API tokens, credentials, or machine-specific local paths; review diffs before committing.
+
 ## Citing REQreate
 
 If you use REQreate in your research, please cite:
@@ -247,7 +266,21 @@ GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
 
 ## Data and licenses
 
-The REQreate code is released under the [MIT License](LICENSE).
+The REQreate code is released under the [MIT License](LICENSE). Core instance
+generation, feature extraction, and exact subproblem verification
+([`ci/highs_check/`](ci/highs_check/README.md)) run end-to-end with open-source
+dependencies (`HiGHS` under the MIT License via `SciPy` under BSD-3-Clause,
+`OSMnx`, `pandas`, `scikit-learn`).
+
+Optional external tools and noncommercial dependencies:
+
+- **External H-ODBRP solvers (`MDHODBRP-P` / `Gurobi`)**: Strictly optional. REQreate includes no Python Gurobi adapter or `gurobipy` dependency. The external C++ heuristic and exact MILP (`MDHODBRP_model_v2.cpp`, which uses commercial **Gurobi**) live in the separate `MDHODBRP-P` repository and are not required to install or run REQreate; [`ci/highs_check/`](ci/highs_check/README.md) provides a standalone open-source HiGHS check independently verifying the exact subproblem formulation (`part 5` optimum `14767`).
+- **Instance-space analysis package (`instancespace 0.4.1`)**: Strictly optional
+  and omitted from `pyproject.toml`. Running `src/isa_pipeline.py --method
+  package` uses `instancespace` (`0.4.1`), which is licensed under the
+  **PolyForm Noncommercial License 1.0.0** and should be installed in a separate
+  virtualenv when needed. The default `--method pilot` backend runs with NumPy
+  alone.
 
 REQreate downloads its networks and points of interest from
 [OpenStreetMap](https://www.openstreetmap.org/) at run time; no OpenStreetMap

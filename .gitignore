@@ -37,6 +37,10 @@ Maastricht*/
 cache/
 *.pkl
 
+
+# User session data (generated instances, auto-cleanup)
+_user_data/
+
 # User-generated configurations
 examples/webapp_instances/*.json
 queue/
@@ -58,3 +62,16 @@ Thumbs.db
 
 # Streamlit cache (but keep config)
 .streamlit/secrets.toml
+
+# ISA pilot outputs
+isa-features-plan-implementation/pilot/work/
+
+# local venv of the HiGHS check (ci/highs_check/run_local.ps1)
+ci/highs_check/.venv/
+
+# Local-only experimental data, scripts, and release staging
+local_only/
+data/
+scratch_*.py
+scratch_*/
+solver/bin/

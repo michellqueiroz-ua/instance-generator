@@ -4,6 +4,8 @@ import os
 import osmnx as ox
 import pandas as pd
 from .nearest import centroid_coordinates, nearest_edge_endpoints
+from .osm_features import features_in_area
+from .map_attribution import add_osm_attribution, save_attributed_graph
 import gc
 import warnings
 
@@ -97,7 +99,7 @@ def drop_repeated_stops(bus_stations):
         return bus_stations
     return bus_stations.drop_duplicates(subset='osmid_drive', keep='first')
 
-def get_bus_stations_matrix_csv(G_walk, G_drive, place_name, save_dir, output_folder_base):
+def get_bus_stations_matrix_csv(G_walk, G_drive, place_name, save_dir, output_folder_base, polygon=None):
 
     warnings.filterwarnings(action="ignore")
     '''
@@ -124,8 +126,7 @@ def get_bus_stations_matrix_csv(G_walk, G_drive, place_name, save_dir, output_fo
         tags = {
             'highway':'bus_stop',
         }
-        #poi_bus_stations = ox.geometries_from_polygon(polygon_drive, tags=tags)
-        poi_bus_stations = ox.features_from_place(place_name, tags=tags)
+        poi_bus_stations = features_in_area(place_name, tags, polygon)
 
         print('number pois: ', len(poi_bus_stations))
         bus_stations = pd.DataFrame(bus_station_rows(G_walk, G_drive, poi_bus_stations))
@@ -163,10 +164,18 @@ def plot_bus_stations(network, save_dir_images):
 
     nc = ['#000000' if (node in bus_station_list_nodes) else '#000000' for node in network.G_walk.nodes()]
     ns = [20 if (node in bus_station_list_nodes) else 12 for node in network.G_walk.nodes()]
-    fig, ax = ox.plot_graph(network.G_walk, node_size=ns, figsize=(8, 8), show=False, bgcolor="#ffffff", node_color=nc, node_zorder=2, save=True,edge_color="#999999", edge_alpha=None, dpi=1440, filepath=stops_folder+'/pre_existing_stops_walk.png')
-    
-
-    plt.close(fig)
+    save_attributed_graph(
+        network.G_walk,
+        stops_folder+'/pre_existing_stops_walk.png',
+        node_size=ns,
+        figsize=(8, 8),
+        bgcolor="#ffffff",
+        node_color=nc,
+        node_zorder=2,
+        edge_color="#999999",
+        edge_alpha=None,
+        dpi=1440,
+    )
 
     bus_station_list_nodes = []
     for index, stop in network.bus_stations.iterrows():
@@ -174,11 +183,23 @@ def plot_bus_stations(network, save_dir_images):
 
     nc = ['#000000' if (node in bus_station_list_nodes) else '#000000' for node in network.G_drive.nodes()]
     ns = [20 if (node in bus_station_list_nodes) else 20 for node in network.G_drive.nodes()]
-    fig, ax = ox.plot_graph(network.G_drive, node_size=ns, figsize=(8, 8), show=False, bgcolor="#ffffff", node_color=nc, node_zorder=2,edge_color="#999999", edge_alpha=None, dpi=1440, filepath=stops_folder+'/pre_existing_stops_drive.png')
-    
-    for bus_stop in bus_station_list_nodes:
-
-        ax.scatter(network.G_drive.nodes[bus_stop]['x'], network.G_drive.nodes[bus_stop]['y'], c='black', s=60, marker=",")
-    
-    plt.savefig(stops_folder+'/pre_existing_stops_drive.png')
-    plt.close(fig)
+    fig, ax = ox.plot_graph(
+        network.G_drive,
+        node_size=ns,
+        figsize=(8, 8),
+        show=False,
+        close=False,
+        save=False,
+        bgcolor="#ffffff",
+        node_color=nc,
+        node_zorder=2,
+        edge_color="#999999",
+        edge_alpha=None,
+    )
+    try:
+        for bus_stop in bus_station_list_nodes:
+            ax.scatter(network.G_drive.nodes[bus_stop]['x'], network.G_drive.nodes[bus_stop]['y'], c='black', s=60, marker=",")
+        add_osm_attribution(fig, ax)
+        fig.savefig(stops_folder+'/pre_existing_stops_drive.png', dpi=1440, bbox_inches='tight')
+    finally:
+        plt.close(fig)

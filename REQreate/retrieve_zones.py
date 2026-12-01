@@ -4,6 +4,7 @@ import os
 import osmnx as ox
 import pandas as pd
 from shapely.geometry import Polygon
+from .map_attribution import save_attributed_graph
 
 
 def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BBx, BBy):
@@ -106,15 +107,13 @@ def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BB
                             nc = ['r' if (node == osmid_walk) else '#336699' for node in G_walk.nodes()]
                             ns = [16 if (node == osmid_walk) else 1 for node in G_walk.nodes()]
                             zone_filename = str(zone_id)+'_'+zone_name+'_walk.png'
-                            fig, ax = ox.plot_graph(G_walk, node_size=ns, show=False, node_color=nc, node_zorder=2, save=True, filepath=zones_folder+'/'+zone_filename)
-                            plt.close(fig)
+                            save_attributed_graph(G_walk, zones_folder+'/'+zone_filename, node_size=ns, node_color=nc, node_zorder=2)
 
                             #plot here the center point zone in the drive network
                             nc = ['r' if (node == osmid_drive) else '#336699' for node in G_drive.nodes()]
                             ns = [16 if (node == osmid_drive) else 1 for node in G_drive.nodes()]
                             zone_filename = str(zone_id)+'_'+zone_name+'_drive.png'
-                            fig, ax = ox.plot_graph(G_drive, node_size=ns, show=False, node_color=nc, node_zorder=2, save=True, filepath=zones_folder+'/'+zone_filename)
-                            plt.close(fig)
+                            save_attributed_graph(G_drive, zones_folder+'/'+zone_filename, node_size=ns, node_color=nc, node_zorder=2)
 
                             n = {
                                 'index': index,

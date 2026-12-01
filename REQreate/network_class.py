@@ -9,6 +9,8 @@ import random
 from shapely.geometry import Point
 from shapely.geometry import Polygon
 from geopy.distance import geodesic
+from .nearest import nearest_node
+from .map_attribution import add_osm_attribution
 import geopy.distance
 
 import pyproj
@@ -205,13 +207,13 @@ class Network:
         returns random coordinate within the polygon bounds
         '''
         minx, miny, maxx, maxy = polygon.bounds
-        np.random.seed(seed_coord)
+        rng = np.random.default_rng(int(seed_coord) % (2**32))
         counter = 0
         number = 1
         while counter < number:
-            pnt = Point(np.random.uniform(minx, maxx), np.random.uniform(miny, maxy))
+            pnt = Point(rng.uniform(minx, maxx), rng.uniform(miny, maxy))
             pnt2 = (pnt.y, pnt.x)
-            osmid_drive = ox.nearest_nodes(self.G_drive, pnt.x, pnt.y)
+            osmid_drive = nearest_node(self.G_drive, pnt.x, pnt.y)
             pnt_osmid = Point(self.G_drive.nodes[osmid_drive]['x'], self.G_drive.nodes[osmid_drive]['y'])
             pnt_osmid2 = (pnt_osmid.y, pnt_osmid.x)
             
@@ -228,12 +230,12 @@ class Network:
         returns random coordinate within the circle bounds
         '''
         earth_radius = 6371009  # meters
-        np.random.seed(seed_coord)
+        rng = np.random.default_rng(int(seed_coord) % (2**32))
         counter = 0
         number = 1
         while counter < 1000:
-            r = R * math.sqrt(np.random.uniform(0, 1))  
-            theta = np.random.uniform(0, 1) * 2 * math.pi
+            r = R * math.sqrt(rng.uniform(0, 1))  
+            theta = rng.uniform(0, 1) * 2 * math.pi
 
             dist_lng = r * math.cos(theta)
             dist_lat = r * math.sin(theta)
@@ -267,9 +269,9 @@ class Network:
 
         counter = 0
         number = 1
-        np.random.seed(seed_coord)
+        rng = np.random.default_rng(int(seed_coord) % (2**32))
         while counter < 1000:
-            degree = random.randint(0, 360)
+            degree = int(rng.integers(0, 361))
             brng = math.radians(degree)
             #Bearing is degrees converted to radians.
             d = radius/1000 #Distance in km
@@ -339,6 +341,7 @@ class Network:
         path_zones_csv_file = os.path.join(save_dir_csv, output_folder_base+'.zones.csv')
 
         fig, ax = ox.plot_graph(self.G_drive, show=False, close=False, node_color='#000000', node_size=6, bgcolor="#ffffff", edge_color="#999999")
+        add_osm_attribution(fig, ax)
 
         zones = []
         earth_radius = 6371009  # meters

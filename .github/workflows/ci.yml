@@ -5,7 +5,7 @@ name: CI
 # package uninstallable outside the author's conda environment.
 on:
   push:
-    branches: [master]
+    branches: [master, isa-features, "release/*"]
   pull_request:
 
 jobs:
@@ -75,3 +75,38 @@ jobs:
             sleep 2
           done
           echo "app did not come up"; exit 1
+
+  isa-features:
+    # ISA-HODBRP feature pipeline (T04-T14). instancespace (MATILDA) needs
+    # Python 3.12, so this runs on 3.12 only.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        # instancespace is optional (PolyForm Noncommercial 1.0.0) and stays out of pyproject.toml.
+        run: python -m pip install ".[app]" pytest "instancespace==0.4.1"
+
+      - name: Run ISA feature tests
+        run: python -m pytest isa-features-plan-implementation -v -rs
+
+  highs-check:
+    # Standalone open-source SciPy/HiGHS exact subproblem check (no Gurobi).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal HiGHS check dependencies
+        run: python -m pip install numpy scipy pytest
+
+      - name: Run HiGHS exact subproblem check
+        run: python -m pytest ci/highs_check/test_highs_part05.py -v

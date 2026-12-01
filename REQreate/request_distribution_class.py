@@ -7,7 +7,7 @@ from shapely.geometry import Point
 
 class RequestDistributionTime:
 
-    def __init__(self, x, y, num_requests, pdf):
+    def __init__(self, x, y, num_requests, pdf, seed=None, rng=None):
         
         self.pdf = pdf
 
@@ -20,15 +20,24 @@ class RequestDistributionTime:
             self.max_time = y
         
         self.num_requests = num_requests
+        self.seed = seed
+        self.rng = rng if rng is not None else (np.random.default_rng(seed) if seed is not None else None)
         
         self.demand = []
 
-    def sample_times(self):
+    def sample_times(self, rng=None):
 
         #sample time stamp according to normal or uniform distributions
+        active_rng = rng if rng is not None else self.rng
 
         if self.pdf == "normal":
-            self.demand = np.random.normal(self.mean, self.std, self.num_requests)
+            if active_rng is not None:
+                self.demand = active_rng.normal(self.mean, self.std, self.num_requests)
+            else:
+                self.demand = np.random.normal(self.mean, self.std, self.num_requests)
 
         if self.pdf == "uniform":
-            self.demand = np.random.uniform(self.min_time, self.max_time, self.num_requests)
+            if active_rng is not None:
+                self.demand = active_rng.uniform(self.min_time, self.max_time, self.num_requests)
+            else:
+                self.demand = np.random.uniform(self.min_time, self.max_time, self.num_requests)

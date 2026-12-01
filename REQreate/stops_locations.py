@@ -1,5 +1,8 @@
 
 
+from .map_attribution import save_attributed_graph
+
+
 #endstop locations
 def check_adj_nodes(dimensionsu, dimensionsv):
 
@@ -421,12 +424,24 @@ def cluster_travel_demand(param, network, num_points=20, request_density_treshol
     #plot network to show NEW bus stops  
     nc = ['r' if (node in osmid_walk_nodes) else '#336699' for node in network.G_walk.nodes()]
     ns = [12 if (node in osmid_walk_nodes) else 6 for node in network.G_walk.nodes()]
-    fig, ax = ox.plot_graph(network.G_walk, show=False, node_size=ns, node_color=nc, node_zorder=2, save=True, filepath=stops_folder+'/_new_stops_walk.png')
+    save_attributed_graph(
+        network.G_walk,
+        stops_folder+'/_new_stops_walk.png',
+        node_size=ns,
+        node_color=nc,
+        node_zorder=2,
+    )
         
     #plot network to show NEW bus stops  
     nc = ['r' if (node in osmid_drive_nodes) else '#336699' for node in network.G_drive.nodes()]
     ns = [12 if (node in osmid_drive_nodes) else 6 for node in network.G_drive.nodes()]
-    fig, ax = ox.plot_graph(network.G_drive, show=False, node_size=ns, node_color=nc, node_zorder=2, save=True, filepath=stops_folder+'/_new_stops_drive.png')
+    save_attributed_graph(
+        network.G_drive,
+        stops_folder+'/_new_stops_drive.png',
+        node_size=ns,
+        node_color=nc,
+        node_zorder=2,
+    )
     #plot the city graph here with the points to see if it is correct
     #center point - green
     #samples - red

@@ -1,0 +1,652 @@
+{
+  "num_data:": 15,
+  "requests": {
+    "0": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.666638225145945,
+        12.544851944005236
+      ],
+      "originnode_drive": 2500592106,
+      "destination": [
+        55.69699742956881,
+        12.553888649486193
+      ],
+      "destinationnode_drive": 8233764,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 965,
+      "direct_distance": 5179.082083818628,
+      "stops_orgn": [
+        249,
+        252
+      ],
+      "stops_orgn_walking_distance": [
+        88,
+        164
+      ],
+      "latest_arrival": 26765,
+      "stops_dest": [
+        348,
+        349
+      ],
+      "stops_dest_walking_distance": [
+        120,
+        144
+      ],
+      "seed_location": 1139,
+      "reqid": 0,
+      "originy": 55.666638225145945,
+      "originx": 12.544851944005236,
+      "destinationy": 55.69699742956881,
+      "destinationx": 12.553888649486193
+    },
+    "1": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.65972712354112,
+        12.605664025038402
+      ],
+      "originnode_drive": 8088632,
+      "destination": [
+        55.67046509329605,
+        12.55055562652022
+      ],
+      "destinationnode_drive": 7663289,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 838,
+      "direct_distance": 4570.058697694246,
+      "stops_orgn": [
+        185,
+        272,
+        537
+      ],
+      "stops_orgn_walking_distance": [
+        62,
+        105,
+        169
+      ],
+      "latest_arrival": 26638,
+      "stops_dest": [
+        60
+      ],
+      "stops_dest_walking_distance": [
+        136
+      ],
+      "seed_location": 2238,
+      "reqid": 1,
+      "originy": 55.65972712354112,
+      "originx": 12.605664025038402,
+      "destinationy": 55.67046509329605,
+      "destinationx": 12.55055562652022
+    },
+    "2": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.67843617530536,
+        12.490203441297476
+      ],
+      "originnode_drive": 662931,
+      "destination": [
+        55.64546284488551,
+        12.552341471726898
+      ],
+      "destinationnode_drive": 280014334,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1357,
+      "direct_distance": 7627.6180818154135,
+      "stops_orgn": [
+        274,
+        400
+      ],
+      "stops_orgn_walking_distance": [
+        155,
+        126
+      ],
+      "latest_arrival": 27157,
+      "stops_dest": [
+        257
+      ],
+      "stops_dest_walking_distance": [
+        199
+      ],
+      "seed_location": 3363,
+      "reqid": 2,
+      "originy": 55.67843617530536,
+      "originx": 12.490203441297476,
+      "destinationy": 55.64546284488551,
+      "destinationx": 12.552341471726898
+    },
+    "3": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.70289945963688,
+        12.515561074382234
+      ],
+      "originnode_drive": 287230626,
+      "destination": [
+        55.69166893615534,
+        12.573301596946573
+      ],
+      "destinationnode_drive": 8538462,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 969,
+      "direct_distance": 5215.161282826295,
+      "stops_orgn": [
+        761
+      ],
+      "stops_orgn_walking_distance": [
+        185
+      ],
+      "latest_arrival": 26769,
+      "stops_dest": [
+        26
+      ],
+      "stops_dest_walking_distance": [
+        162
+      ],
+      "seed_location": 4464,
+      "reqid": 3,
+      "originy": 55.70289945963688,
+      "originx": 12.515561074382234,
+      "destinationy": 55.69166893615534,
+      "destinationx": 12.573301596946573
+    },
+    "4": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.70080166762079,
+        12.499092923722651
+      ],
+      "originnode_drive": 273349151,
+      "destination": [
+        55.66743358492515,
+        12.551985468968999
+      ],
+      "destinationnode_drive": 7663271,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1579,
+      "direct_distance": 8642.359109583094,
+      "stops_orgn": [
+        156
+      ],
+      "stops_orgn_walking_distance": [
+        156
+      ],
+      "latest_arrival": 27379,
+      "stops_dest": [
+        60
+      ],
+      "stops_dest_walking_distance": [
+        112
+      ],
+      "seed_location": 5581,
+      "reqid": 4,
+      "originy": 55.70080166762079,
+      "originx": 12.499092923722651,
+      "destinationy": 55.66743358492515,
+      "destinationx": 12.551985468968999
+    },
+    "5": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.68878158132781,
+        12.54011005108809
+      ],
+      "originnode_drive": 1441304,
+      "destination": [
+        55.63485618507609,
+        12.588551741851155
+      ],
+      "destinationnode_drive": 8078318,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1772,
+      "direct_distance": 9548.93826015484,
+      "stops_orgn": [
+        7,
+        435,
+        729,
+        728,
+        728
+      ],
+      "stops_orgn_walking_distance": [
+        186,
+        51,
+        186,
+        123,
+        123
+      ],
+      "latest_arrival": 27572,
+      "stops_dest": [
+        13
+      ],
+      "stops_dest_walking_distance": [
+        38
+      ],
+      "seed_location": 6694,
+      "reqid": 5,
+      "originy": 55.68878158132781,
+      "originx": 12.54011005108809,
+      "destinationy": 55.63485618507609,
+      "destinationx": 12.588551741851155
+    },
+    "6": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.666779051094,
+        12.527804060759768
+      ],
+      "originnode_drive": 7304328622,
+      "destination": [
+        55.70593614335136,
+        12.587738982753644
+      ],
+      "destinationnode_drive": 17343192,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1334,
+      "direct_distance": 7124.538659647931,
+      "stops_orgn": [
+        225
+      ],
+      "stops_orgn_walking_distance": [
+        133
+      ],
+      "latest_arrival": 27134,
+      "stops_dest": [
+        83,
+        337,
+        356,
+        667
+      ],
+      "stops_dest_walking_distance": [
+        120,
+        182,
+        190,
+        190
+      ],
+      "seed_location": 7811,
+      "reqid": 6,
+      "originy": 55.666779051094,
+      "originx": 12.527804060759768,
+      "destinationy": 55.70593614335136,
+      "destinationx": 12.587738982753644
+    },
+    "7": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.686837305599866,
+        12.58955768173525
+      ],
+      "originnode_drive": 7636804,
+      "destination": [
+        55.68736704669175,
+        12.565415283939942
+      ],
+      "destinationnode_drive": 298518050,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 365,
+      "direct_distance": 1957.7470301604667,
+      "stops_orgn": [
+        71,
+        134
+      ],
+      "stops_orgn_walking_distance": [
+        194,
+        52
+      ],
+      "latest_arrival": 26165,
+      "stops_dest": [
+        205
+      ],
+      "stops_dest_walking_distance": [
+        167
+      ],
+      "seed_location": 8904,
+      "reqid": 7,
+      "originy": 55.686837305599866,
+      "originx": 12.58955768173525,
+      "destinationy": 55.68736704669175,
+      "destinationx": 12.565415283939942
+    },
+    "8": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.70707481384454,
+        12.55192428446858
+      ],
+      "originnode_drive": 2316437539,
+      "destination": [
+        55.661261816858286,
+        12.525963038922825
+      ],
+      "destinationnode_drive": 10598774918,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1485,
+      "direct_distance": 8121.256569716842,
+      "stops_orgn": [
+        640,
+        641
+      ],
+      "stops_orgn_walking_distance": [
+        148,
+        180
+      ],
+      "latest_arrival": 27285,
+      "stops_dest": [
+        695,
+        145
+      ],
+      "stops_dest_walking_distance": [
+        64,
+        139
+      ],
+      "seed_location": 10017,
+      "reqid": 8,
+      "originy": 55.70707481384454,
+      "originx": 12.55192428446858,
+      "destinationy": 55.661261816858286,
+      "destinationx": 12.525963038922825
+    },
+    "9": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.7066035504241,
+        12.540518362454351
+      ],
+      "originnode_drive": 4927568095,
+      "destination": [
+        55.68292068008738,
+        12.600862689134503
+      ],
+      "destinationnode_drive": 517272910,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 1620,
+      "direct_distance": 8719.895977144064,
+      "stops_orgn": [
+        638
+      ],
+      "stops_orgn_walking_distance": [
+        173
+      ],
+      "latest_arrival": 27420,
+      "stops_dest": [
+        311
+      ],
+      "stops_dest_walking_distance": [
+        42
+      ],
+      "seed_location": 11126,
+      "reqid": 9,
+      "originy": 55.7066035504241,
+      "originx": 12.540518362454351,
+      "destinationy": 55.68292068008738,
+      "destinationx": 12.600862689134503
+    },
+    "10": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.67076052617998,
+        12.549955204437426
+      ],
+      "originnode_drive": 298795722,
+      "destination": [
+        55.69384221720936,
+        12.57887728433394
+      ],
+      "destinationnode_drive": 8538445,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 642,
+      "direct_distance": 3410.481526747806,
+      "stops_orgn": [
+        61,
+        235
+      ],
+      "stops_orgn_walking_distance": [
+        175,
+        143
+      ],
+      "latest_arrival": 26442,
+      "stops_dest": [
+        133,
+        408,
+        661,
+        407
+      ],
+      "stops_dest_walking_distance": [
+        172,
+        176,
+        187,
+        120
+      ],
+      "seed_location": 12239,
+      "reqid": 10,
+      "originy": 55.67076052617998,
+      "originx": 12.549955204437426,
+      "destinationy": 55.69384221720936,
+      "destinationx": 12.57887728433394
+    },
+    "11": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.714671043707284,
+        12.459213288686707
+      ],
+      "originnode_drive": 282908195,
+      "destination": [
+        55.664114244249376,
+        12.608788011541261
+      ],
+      "destinationnode_drive": 4725690276,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 2510,
+      "direct_distance": 13491.699373557627,
+      "stops_orgn": [
+        332
+      ],
+      "stops_orgn_walking_distance": [
+        139
+      ],
+      "latest_arrival": 28310,
+      "stops_dest": [
+        178,
+        172
+      ],
+      "stops_dest_walking_distance": [
+        174,
+        22
+      ],
+      "seed_location": 13360,
+      "reqid": 11,
+      "originy": 55.714671043707284,
+      "originx": 12.459213288686707,
+      "destinationy": 55.664114244249376,
+      "destinationx": 12.608788011541261
+    },
+    "12": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.693386190210255,
+        12.489633104470204
+      ],
+      "originnode_drive": 271651160,
+      "destination": [
+        55.66586833557882,
+        12.612935527112253
+      ],
+      "destinationnode_drive": 7224386,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 2046,
+      "direct_distance": 10982.44319685178,
+      "stops_orgn": [
+        627,
+        629
+      ],
+      "stops_orgn_walking_distance": [
+        143,
+        136
+      ],
+      "latest_arrival": 27846,
+      "stops_dest": [
+        178,
+        180,
+        425,
+        779,
+        780,
+        782
+      ],
+      "stops_dest_walking_distance": [
+        125,
+        0,
+        65,
+        84,
+        124,
+        96
+      ],
+      "seed_location": 14467,
+      "reqid": 12,
+      "originy": 55.693386190210255,
+      "originx": 12.489633104470204,
+      "destinationy": 55.66586833557882,
+      "destinationx": 12.612935527112253
+    },
+    "13": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.64493287423157,
+        12.627901631392715
+      ],
+      "originnode_drive": 7224421,
+      "destination": [
+        55.707608671572864,
+        12.524293187863943
+      ],
+      "destinationnode_drive": 7800709,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 2001,
+      "direct_distance": 10801.847615830777,
+      "stops_orgn": [
+        175
+      ],
+      "stops_orgn_walking_distance": [
+        74
+      ],
+      "latest_arrival": 27801,
+      "stops_dest": [
+        716
+      ],
+      "stops_dest_walking_distance": [
+        163
+      ],
+      "seed_location": 15578,
+      "reqid": 13,
+      "originy": 55.64493287423157,
+      "originx": 12.627901631392715,
+      "destinationy": 55.707608671572864,
+      "destinationx": 12.524293187863943
+    },
+    "14": {
+      "time_stamp": 25200,
+      "reaction_time": 120.0,
+      "origin": [
+        55.69968236898477,
+        12.518888287801378
+      ],
+      "originnode_drive": 20943869,
+      "destination": [
+        55.708384544141936,
+        12.457973176327581
+      ],
+      "destinationnode_drive": 278781063,
+      "max_walking": 200,
+      "walk_speed": 1.3888888888888888,
+      "earliest_departure": 25200,
+      "latest_departure": 25320,
+      "direct_travel_time": 997,
+      "direct_distance": 5405.991946413579,
+      "stops_orgn": [
+        444,
+        712,
+        792
+      ],
+      "stops_orgn_walking_distance": [
+        197,
+        123,
+        197
+      ],
+      "latest_arrival": 26797,
+      "stops_dest": [
+        375,
+        376,
+        375,
+        376
+      ],
+      "stops_dest_walking_distance": [
+        113,
+        137,
+        113,
+        137
+      ],
+      "seed_location": 16681,
+      "reqid": 14,
+      "originy": 55.69968236898477,
+      "originx": 12.518888287801378,
+      "destinationy": 55.708384544141936,
+      "destinationx": 12.457973176327581
+    }
+  }
+}
