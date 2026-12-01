@@ -400,10 +400,9 @@ class TestT12ReqreateAdapter(FeaturesExportTestCase):
     def test_end_to_end_on_generated_reqreate_instance(self) -> None:
         repo_root = THIS_DIR.parent
         candidates = sorted(repo_root.glob("*/json_format/*.json"))
-        if not candidates:
-            self.skipTest("no generated REQreate instance JSON available")
+        json_path = candidates[0] if candidates else (THIS_DIR / "fixtures" / "test_instance.json")
+        self.assertTrue(json_path.is_file(), f"missing instance JSON fixture: {json_path}")
 
-        json_path = candidates[0]
         instance = reqreate_adapter.load_reqreate_instance(json_path)
 
         self.assertGreater(len(instance["requests"]), 0)
@@ -419,8 +418,13 @@ class TestT12ReqreateAdapter(FeaturesExportTestCase):
         self.assertEqual(rows[1][0], json_path.stem)
         self.assertEqual(validate_features_csv(self.csv_path), [])
 
-        # n_requests must always be populated on a real instance.
-        self.assertNotEqual(rows[1][FEATURE_CSV_COLUMNS.index("n_requests")], "")
+        # n_requests and every populated feature cell must be finite.
+        n_req_val = rows[1][FEATURE_CSV_COLUMNS.index("n_requests")]
+        self.assertNotEqual(n_req_val, "")
+        self.assertEqual(int(float(n_req_val)), len(instance["requests"]))
+        for cell in rows[1][1:]:
+            if cell != "":
+                self.assertTrue(math.isfinite(float(cell)), f"non-finite exported value: {cell!r}")
 
 
 class TestT12PipelineHook(FeaturesExportTestCase):
@@ -433,15 +437,16 @@ class TestT12PipelineHook(FeaturesExportTestCase):
         from isa_features_hook import export_generated_instance_features
 
         candidates = sorted(repo_root.glob("*/json_format/*.json"))
-        if not candidates:
-            self.skipTest("no generated REQreate instance JSON available")
+        json_path = candidates[0] if candidates else (THIS_DIR / "fixtures" / "test_instance.json")
+        self.assertTrue(json_path.is_file(), f"missing instance JSON fixture: {json_path}")
 
         ok = export_generated_instance_features(
-            json_path=str(candidates[0]),
+            json_path=str(json_path),
             instance_ref="hooked_instance_1.csv",
             csv_path=str(self.csv_path),
         )
         self.assertTrue(ok)
+        self.assertEqual(validate_features_csv(self.csv_path), [])
 
         rows, _ = read_features_csv(self.csv_path)
         self.assertEqual(list(rows), ["hooked_instance_1"])

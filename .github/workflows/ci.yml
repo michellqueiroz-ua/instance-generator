@@ -5,7 +5,7 @@ name: CI
 # package uninstallable outside the author's conda environment.
 on:
   push:
-    branches: [master]
+    branches: [master, isa-features, "release/*"]
   pull_request:
 
 jobs:
@@ -93,3 +93,20 @@ jobs:
 
       - name: Run ISA feature tests
         run: python -m pytest isa-features-plan-implementation -v -rs
+
+  highs-check:
+    # Standalone open-source SciPy/HiGHS exact subproblem check (no Gurobi).
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal HiGHS check dependencies
+        run: python -m pip install numpy scipy pytest
+
+      - name: Run HiGHS exact subproblem check
+        run: python -m pytest ci/highs_check/test_highs_part05.py -v

@@ -518,14 +518,13 @@ class TestT14Cli(PipelineTestCase):
 
 class TestT14RealFeatures(PipelineTestCase):
     def test_runs_on_the_repository_feature_set_if_present(self) -> None:
-        """Uses real features.csv when it exists; performance is placeholder."""
+        """Uses real features.csv when it exists, else falls back to the committed fixture."""
         real_features = REPO_ROOT / "data" / "results" / "features.csv"
-        if not real_features.is_file():
-            self.skipTest("no data/results/features.csv in the repository yet")
+        source_features = real_features if real_features.is_file() else (THIS_DIR / "fixtures" / "test_features.csv")
+        self.assertTrue(source_features.is_file(), f"missing features fixture: {source_features}")
 
-        features = pd.read_csv(real_features, index_col="instance")
-        if len(features) < 3:
-            self.skipTest("need at least 3 instances to project")
+        features = pd.read_csv(source_features, index_col="instance")
+        self.assertGreaterEqual(len(features), 3)
 
         features.to_csv(self.features_path, index_label="instance")
         _performance_frame(features.index).to_csv(self.perf_path, index_label="instance")
