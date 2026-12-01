@@ -274,11 +274,7 @@ dependencies (`HiGHS` under the MIT License via `SciPy` under BSD-3-Clause,
 
 Optional external tools and noncommercial dependencies:
 
-- **External H-ODBRP solvers (`MDHODBRP-P` / `Gurobi`)**: Strictly optional. The
-  external C++ heuristic and exact MILP (`MDHODBRP_model_v2.cpp`, which uses
-  commercial **Gurobi**) are not required to install or run REQreate; the
-  standalone HiGHS check in `ci/highs_check/` provides an open-source exact
-  subproblem check.
+- **External H-ODBRP solvers (`MDHODBRP-P` / `Gurobi`)**: Strictly optional. REQreate includes no Python Gurobi adapter or `gurobipy` dependency. The external C++ heuristic and exact MILP (`MDHODBRP_model_v2.cpp`, which uses commercial **Gurobi**) live in the separate `MDHODBRP-P` repository and are not required to install or run REQreate; [`ci/highs_check/`](ci/highs_check/README.md) provides a standalone open-source HiGHS check independently verifying the exact subproblem formulation (`part 5` optimum `14767`).
 - **Instance-space analysis package (`instancespace 0.4.1`)**: Strictly optional
   and omitted from `pyproject.toml`. Running `src/isa_pipeline.py --method
   package` uses `instancespace` (`0.4.1`), which is licensed under the
