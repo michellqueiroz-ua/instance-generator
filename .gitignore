@@ -71,3 +71,7 @@ ci/highs_check/.venv/
 
 # Local-only experimental data, scripts, and release staging
 local_only/
+data/
+scratch_*.py
+scratch_*/
+solver/bin/

@@ -235,6 +235,14 @@ cd instance-generator
 pip install -e ".[app]"
 ```
 
+### Contributing and working with coding agents
+
+- Work on dedicated topic branches; keep `main`/`master` clean and never stage raw outputs or scratch artifacts (`local_only/`, `data/`, `scratch_*`, `solver/bin/`).
+- Keep core generation, feature extraction, and exact subproblem checks open-source (`HiGHS`/`SciPy`, `OSMnx`, `pandas`, `scikit-learn`); keep commercial solvers (`Gurobi`) and noncommercial packages (`instancespace 0.4.1`, PolyForm NC 1.0.0) strictly optional and documented.
+- Preserve OpenStreetMap `ODbL` attribution on derived datasets and static map outputs (route new Matplotlib/OSMnx figures through `REQreate/map_attribution.py`).
+- Run `pytest` (`tests/`, `isa-features-plan-implementation/`, and `ci/highs_check/test_highs_part05.py`) and validate instance invariants (`REQreate/invariants.py`: time-window feasibility, disjoint stop sets `P_r ∩ D_r = ∅`, deterministic seed reproducibility, zero `NaN`/`Inf`).
+- Never commit API tokens, credentials, or machine-specific local paths; review diffs before committing.
+
 ## Citing REQreate
 
 If you use REQreate in your research, please cite:
