@@ -75,3 +75,5 @@ data/
 scratch_*.py
 scratch_*/
 solver/bin/
+# private registry rows (sources inside the local-only folder); never pushed
+tools/number_sources_local.csv
