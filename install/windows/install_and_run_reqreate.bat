@@ -5,7 +5,8 @@ rem
 rem  First run:  creates a private Python environment, downloads REQreate
 rem              and its dependencies from GitHub/PyPI, then opens the
 rem              desktop app.
-rem  Later runs: just opens the desktop app.
+rem              Also puts a REQreate shortcut on the desktop.
+rem  Later runs: just opens the desktop app (the shortcut does the same).
 rem
 rem  Read install\README.md before running this. Only run it if you trust
 rem  the developer: it downloads and runs code from the internet.
@@ -78,6 +79,10 @@ if errorlevel 1 goto :failed
 "%VENV_PY%" -m pip install "reqreate[app,desktop] @ %REQREATE_SOURCE%"
 if errorlevel 1 goto :failed
 echo.
+rem Desktop shortcut that starts the app without a console window. Paths come in through
+rem the environment, so a quote in a user name cannot break the PowerShell command.
+powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\REQreate.lnk'); $s.TargetPath = $env:REQREATE_VENV + '\Scripts\pythonw.exe'; $s.Arguments = '-m REQreate.cli app --window'; $s.WorkingDirectory = $env:REQREATE_WORKDIR; $s.Save()"
+if errorlevel 1 (echo Could not create the desktop shortcut; start REQreate with this file instead.) else (echo Added a REQreate shortcut to your desktop.)
 echo Setup finished.
 
 :launch
@@ -86,13 +91,10 @@ if not exist "%REQREATE_WORKDIR%" mkdir "%REQREATE_WORKDIR%"
 cd /d "%REQREATE_WORKDIR%"
 echo.
 echo Starting REQreate. Instances are saved in %REQREATE_WORKDIR%
-echo Keep this window open while you use the app.
-"%VENV_PY%" -m REQreate.cli app --window
-if errorlevel 1 (
-    echo.
-    echo REQreate stopped with an error. See the messages above.
-)
-goto :end
+rem pythonw has no console: this window can close, and the app shows its own loading and error pages.
+start "" /d "%REQREATE_WORKDIR%" "%REQREATE_VENV%\Scripts\pythonw.exe" -m REQreate.cli app --window
+endlocal
+exit /b 0
 
 :failed
 echo.

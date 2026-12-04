@@ -15,10 +15,6 @@ from REQreate.webapp.attribute_library import get_required_attributes
 
 APP_PATH = Path(__file__).resolve().parents[1] / "REQreate" / "webapp" / "app.py"
 
-# Patient Transport is hidden by default while its hospital lookup is fixed;
-# the tests below still exercise it by switching it on.
-ENABLE_PATIENT_TRANSPORT = {"REQREATE_ENABLE_PATIENT_TRANSPORT": "1"}
-
 
 class WebAppTests(unittest.TestCase):
     @staticmethod
@@ -121,23 +117,21 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(len(app.exception), 0)
         form.assert_called_once_with("network_form", enter_to_submit=False)
 
-    def test_patient_transport_hidden_by_default(self):
+    def test_patient_transport_is_offered(self):
         with tempfile.TemporaryDirectory() as directory:
             self.make_network(directory, "Test City")
             previous_dir = os.getcwd()
             try:
                 os.chdir(directory)
-                with patch.dict(os.environ, {}, clear=False):
-                    os.environ.pop("REQREATE_ENABLE_PATIENT_TRANSPORT", None)
-                    app = AppTest.from_file(str(APP_PATH)).run()
+                app = AppTest.from_file(str(APP_PATH)).run()
             finally:
                 os.chdir(previous_dir)
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(
-            self.widget(app, "selectbox", "Select Problem Type").options, ["DARP", "ODBRP"]
+            self.widget(app, "selectbox", "Select Problem Type").options,
+            ["DARP", "ODBRP", "Patient Transport"],
         )
 
-    @patch.dict(os.environ, ENABLE_PATIENT_TRANSPORT)
     def test_renders_and_switches_problem_types(self):
         with tempfile.TemporaryDirectory() as directory:
             self.make_network(directory, "Test City")
@@ -211,7 +205,6 @@ class WebAppTests(unittest.TestCase):
                 [Path("examples/webapp_instances/escaped_DARP_10req.json")],
             )
 
-    @patch.dict(os.environ, ENABLE_PATIENT_TRANSPORT)
     def test_generated_configuration_for_each_problem(self):
         for problem in ("DARP", "ODBRP", "Patient Transport"):
             with self.subTest(problem=problem), tempfile.TemporaryDirectory() as directory:
