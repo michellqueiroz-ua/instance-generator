@@ -8,7 +8,11 @@ import geopandas as gpd
 from shapely.geometry import MultiPolygon, box
 
 from REQreate.osm_features import features_in_area
-from REQreate.retrieve_network import build_network, exclude_from_polygon
+from REQreate.retrieve_network import (
+    PlaceNotFoundError, build_network, exclude_from_polygon, geocode_areas,
+)
+from osmnx._errors import InsufficientResponseError
+from shapely.geometry import Point
 from REQreate.webapp.network_utils import list_networks
 
 
@@ -90,6 +94,7 @@ class BuildNetworkTests(unittest.TestCase):
             lat=51.2,
             dist=1200,
             exclude_places=None,
+            areas=None,
         )
 
 
@@ -132,3 +137,36 @@ class ExcludeFromPolygonTests(unittest.TestCase):
         with patch("REQreate.retrieve_network.ox.geocoder.geocode_to_gdf", return_value=everything):
             with self.assertRaisesRegex(ValueError, "whole network area"):
                 exclude_from_polygon(box(0, 0, 10, 10), ["All"])
+
+
+class GeocodeAreasTests(unittest.TestCase):
+    def test_names_and_osm_ids_are_geocoded_in_order(self):
+        def geocode(query, by_osmid):
+            return gpd.GeoDataFrame({"by_osmid": [by_osmid]}, geometry=[box(0, 0, 1, 1)])
+
+        with patch("REQreate.retrieve_network.ox.geocoder.geocode_to_gdf", side_effect=geocode):
+            result = geocode_areas(["Town A, Country", " R123 ", "W45"])
+
+        self.assertEqual(list(result["query"]), ["Town A, Country", "R123", "W45"])
+        self.assertEqual(list(result["by_osmid"]), [False, True, True])
+
+    def test_unknown_place_lists_suggestions(self):
+        suggestions = [("R1", "boundary/administrative", "Capital Region, Country")]
+        with patch(
+            "REQreate.retrieve_network.ox.geocoder.geocode_to_gdf",
+            side_effect=InsufficientResponseError("0 results"),
+        ), patch("REQreate.retrieve_network.suggest_places", return_value=suggestions):
+            with self.assertRaises(PlaceNotFoundError) as error:
+                geocode_areas(["Greater City, Country"])
+
+        message = str(error.exception)
+        self.assertIn("'Greater City, Country'", message)
+        self.assertIn("--area R1", message)
+        self.assertIn("Capital Region, Country", message)
+
+    def test_point_result_is_rejected(self):
+        point = gpd.GeoDataFrame(geometry=[Point(1, 1)])
+        with patch("REQreate.retrieve_network.ox.geocoder.geocode_to_gdf", return_value=point), \
+                patch("REQreate.retrieve_network.suggest_places", return_value=[]):
+            with self.assertRaisesRegex(PlaceNotFoundError, "Point, not an area"):
+                geocode_areas(["City"])

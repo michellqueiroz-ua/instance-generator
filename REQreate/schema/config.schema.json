@@ -102,6 +102,14 @@
       "type": "number",
       "minimum": 0
     },
+    "areas": {
+      "type": "array",
+      "description": "Place names or OSM ids (e.g. R12345) whose union is the network area; defaults to the network name.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "exclude_places": {
       "type": "array",
       "items": {

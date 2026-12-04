@@ -215,15 +215,25 @@ def _run_network(args):
     if (args.point is None) != (args.dist is None):
         args.parser.error("--point and --dist must be provided together")
 
-    from .retrieve_network import build_network
+    from .retrieve_network import PlaceNotFoundError, build_network
 
-    build_network(
-        args.place,
-        point=tuple(args.point) if args.point is not None else None,
-        dist=args.dist,
-        get_fixed_lines=args.fixed_lines,
-        exclude_places=args.exclude,
-    )
+    areas = list(args.area or [])
+    for path in args.area_file or []:
+        with open(path, encoding="utf-8") as file:
+            areas += [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
+
+    try:
+        build_network(
+            args.place,
+            point=tuple(args.point) if args.point is not None else None,
+            dist=args.dist,
+            get_fixed_lines=args.fixed_lines,
+            exclude_places=args.exclude,
+            areas=areas or None,
+        )
+    except PlaceNotFoundError as error:
+        print(error, file=sys.stderr)
+        return 1
     return 0
 
 
@@ -265,7 +275,17 @@ def main(argv=None):
     gen.set_defaults(func=_run_generate)
 
     network = sub.add_parser("network", help="download and build a network")
-    network.add_argument("place", help="place name and network folder name")
+    network.add_argument(
+        "place", help="network folder name; also the place searched in OpenStreetMap unless --area is given",
+    )
+    network.add_argument(
+        "--area", action="append", metavar="PLACE",
+        help="place name or OSM id such as R12345 included in the network area (repeatable)",
+    )
+    network.add_argument(
+        "--area-file", action="append", metavar="FILE",
+        help="text file with one --area per line; '#' starts a comment line (repeatable)",
+    )
     network.add_argument(
         "--point", nargs=2, type=float, metavar=("LON", "LAT"),
         help="build around a longitude/latitude point instead of a place boundary",

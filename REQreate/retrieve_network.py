@@ -11,8 +11,11 @@ from multiprocessing import cpu_count
 import numpy as np
 import os
 import osmnx as ox
+from osmnx._errors import InsufficientResponseError
 import pandas as pd
 import pickle
+import re
+import requests
 from random import randint
 from random import seed
 from random import choices
@@ -96,6 +99,55 @@ def _safe_network_path(place_name, *parts):
     return candidate
 
 
+class PlaceNotFoundError(ValueError):
+    """An area query matched no OSM boundary; the message lists suggestions."""
+
+
+OSM_ID_PATTERN = re.compile(r"[NWR]\d+")
+
+
+def suggest_places(query, limit=5):
+    """Loose Nominatim search for query: (osm id, type, name) of the top matches, any geometry."""
+    response = requests.get(
+        ox.settings.nominatim_url.rstrip("/") + "/search",
+        params={"q": query, "format": "json", "limit": limit, "accept-language": "en"},
+        headers={"User-Agent": ox.settings.http_user_agent},
+        timeout=ox.settings.requests_timeout,
+    )
+    response.raise_for_status()
+    return [
+        (f"{r['osm_type'][0].upper()}{r['osm_id']}", f"{r['class']}/{r['type']}", r["display_name"])
+        for r in response.json()
+    ]
+
+
+def geocode_areas(areas):
+    """Boundaries of areas (place names or OSM ids like R2192363), one row per area, in order."""
+    gdfs = []
+    for area in areas:
+        area = area.strip()
+        try:
+            gdf = ox.geocoder.geocode_to_gdf(area, by_osmid=bool(OSM_ID_PATTERN.fullmatch(area)))
+            if not gdf.geom_type.isin(["Polygon", "MultiPolygon"]).all():
+                # A point (e.g. a city's centre node) has no area to download streets from.
+                raise TypeError(f"it is a {gdf.geom_type.iloc[0]}, not an area")
+        except (InsufficientResponseError, TypeError) as error:
+            try:
+                suggestions = suggest_places(area)
+            except requests.RequestException:
+                suggestions = []
+            lines = [f"No OSM boundary found for {area!r} ({error})."]
+            if suggestions:
+                lines.append(f"Did you mean one of these? Pass the id as an area, e.g. --area {suggestions[0][0]}:")
+                lines += [f"  {osm_id:<12} {kind:<28} {name}" for osm_id, kind, name in suggestions]
+            else:
+                lines.append("No similar places found. Try the local-language name, or list the municipalities it covers as separate areas.")
+            raise PlaceNotFoundError("\n".join(lines)) from error
+        gdf["query"] = area
+        gdfs.append(gdf)
+    return pd.concat(gdfs, ignore_index=True)
+
+
 def exclude_from_polygon(polygon, exclude_places):
     """Cut the areas of exclude_places (OSM place names) out of polygon, e.g. an island of a region."""
     if not exclude_places:
@@ -117,8 +169,12 @@ def build_network(
     vehicle_speed_data="max",
     vehicle_speed=None,
     exclude_places=None,
+    areas=None,
 ):
-    """Download, build, and save a network without generating an instance."""
+    """Download, build, and save a network without generating an instance.
+
+    areas: place names or OSM ids whose union is the network area; defaults to [place_name].
+    """
     place_name = _validate_network_name(place_name)
     graph_from_point = point is not None
     lon, lat = point if graph_from_point else (-1, -1)
@@ -133,6 +189,7 @@ def build_network(
         lat=lat,
         dist=dist if graph_from_point else -1,
         exclude_places=exclude_places,
+        areas=areas,
     )
 
     if get_fixed_lines is not None:
@@ -159,6 +216,7 @@ def download_network_information(
     lat=None,
     dist=0,
     exclude_places=None,
+    areas=None,
 ):
 
     place_name = _validate_network_name(place_name)
@@ -230,17 +288,14 @@ def download_network_information(
         '''
         polygon = ox.utils_geo.bbox_to_poly(north, south, east, west)
     else:
-        if isinstance(place_name, (str, dict)):
-            # if it is a string (place name) or dict (structured place query), then
-            # it is a single place
-            gdf_place = ox.geocoder.geocode_to_gdf(place_name)
-        elif isinstance(place_name, list):
-            # if it is a list, it contains multiple places to get
-            gdf_place = ox.geocoder.geocode_to_gdf(place_name)
-        else:
-            raise TypeError("query must be dict, string, or list of strings")
+        gdf_place = geocode_areas(areas or [place_name])
+        # Record exactly which OSM boundaries were used, so the network can be rebuilt.
+        with open(os.path.join(save_dir, 'areas.json'), 'w', encoding='utf-8') as file:
+            json.dump([
+                {"query": row["query"], "osm_id": f"{row['osm_type'][0].upper()}{row['osm_id']}", "name": row["display_name"]}
+                for _, row in gdf_place.iterrows()
+            ], file, indent=2, ensure_ascii=False)
 
-        # extract the geometry from the GeoDataFrame to use in API query
         polygon = gdf_place["geometry"].unary_union
 
     polygon = exclude_from_polygon(polygon, exclude_places)

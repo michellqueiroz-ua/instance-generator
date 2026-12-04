@@ -107,9 +107,9 @@ class JobQueue:
             self._condition.notify_all()
             return copy.deepcopy(job), position
 
-    def submit_network(self, place, point=None, dist=None, fixed_lines=None):
+    def submit_network(self, place, point=None, dist=None, fixed_lines=None, areas=None):
         return self._enqueue(uuid.uuid4().hex, "network", {
-            "place": place, "point": point, "dist": dist, "fixed_lines": fixed_lines,
+            "place": place, "point": point, "dist": dist, "fixed_lines": fixed_lines, "areas": areas,
         })
 
     def submit_generate(self, config_path, configuration=None):
@@ -142,6 +142,8 @@ class JobQueue:
             command.extend(["--dist", str(parameters["dist"])])
         if parameters["fixed_lines"] is not None:
             command.extend(["--fixed-lines", parameters["fixed_lines"]])
+        for area in parameters.get("areas") or []:  # jobs saved before areas existed lack the key
+            command.extend(["--area", area])
         return command
 
     def resume(self):

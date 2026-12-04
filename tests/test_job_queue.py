@@ -316,6 +316,15 @@ class JobQueueTests(unittest.TestCase):
             )
             self.queue.cancel(job["id"])
 
+    def test_network_command_passes_areas(self):
+        with self.queue._condition:
+            job, _ = self.queue.submit_network("Metro", areas=["Town A", "R123"])
+            self.assertEqual(
+                JobQueue._command(self.queue, job)[-5:],
+                ["Metro", "--area", "Town A", "--area", "R123"],
+            )
+            self.queue.cancel(job["id"])
+
     def test_generate_rejects_config_outside_working_directory(self):
         with tempfile.TemporaryDirectory() as elsewhere:
             config = Path(elsewhere) / "example.json"
