@@ -8,6 +8,21 @@ from .nearest import centroid_coordinates, nearest_edge_endpoints
 from .osm_features import features_in_area
 
 
+
+def hospital_lookups(hospitals, names):
+    """(name, row index) for each hospital asked for; no names means every hospital, by index,
+    because many OSM hospitals have no name (NaN) and a lookup by name would fail."""
+    if not names:
+        return list(zip(hospitals['hospital_name'], hospitals.index))
+    lookups = []
+    for h in names:
+        idxs = hospitals.index[hospitals['hospital_name'] == h].tolist()
+        if not idxs:
+            raise ValueError('no hospital named after '+str(h))
+        lookups.append((h, idxs[0]))
+    return lookups
+
+
 def retrieve_hospitals(G_walk, G_drive, place_name, save_dir, output_folder_base, polygon=None):
     '''
     Retrieve information of hospitals from OpenStreetMap.

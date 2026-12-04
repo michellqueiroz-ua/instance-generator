@@ -15,6 +15,7 @@ from .parameters_class import Parameters
 from .output_files import JsonConverter
 from pathlib import Path
 from .retrieve_network import build_network
+from .retrieve_hospitals import hospital_lookups
 from .rank_model import add_poi_density, add_zone_probabilities
 from .compute_distance_matrix import _get_distance_matrix
 from shapely.geometry import Point
@@ -568,20 +569,14 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
 
                                 inst.parameters[j['name']]['list_ids'] = []
                                 
-                                # If no specific hospitals listed, use all available hospitals
-                                if not inst.parameters[j['name']]['list']:
-                                    inst.parameters[j['name']]['list'] = inst.network.hospitals['hospital_name'].tolist()
-                                
-                                for h in inst.parameters[j['name']]['list']:
-                                    idxs = inst.network.hospitals.index[inst.network.hospitals['hospital_name'] == h].tolist()
-
-                                    if len(idxs) > 0:
-                                        index_hospital = idxs[0]
-                                        inst.parameters[j['name']]['list_ids'].append(index_hospital)
-                                        inst.parameters[j['name']]['list_node_drive'].append(inst.network.hospitals.loc[index_hospital, 'osmid_drive'])
-                                        inst.parameters[j['name']]['list_node_walk'].append(inst.network.hospitals.loc[index_hospital, 'osmid_walk'])
-                                    else:
-                                        raise ValueError('no hospital named after '+h)
+                                names = inst.parameters[j['name']]['list']
+                                lookups = hospital_lookups(inst.network.hospitals, names)
+                                if not names:
+                                    inst.parameters[j['name']]['list'] = [h for h, _ in lookups]
+                                for _, index_hospital in lookups:
+                                    inst.parameters[j['name']]['list_ids'].append(index_hospital)
+                                    inst.parameters[j['name']]['list_node_drive'].append(inst.network.hospitals.loc[index_hospital, 'osmid_drive'])
+                                    inst.parameters[j['name']]['list_node_walk'].append(inst.network.hospitals.loc[index_hospital, 'osmid_walk'])
                             else:
 
                                 for x in data['places']:
