@@ -22,6 +22,7 @@ from REQreate.output_files import JsonConverter
 from REQreate.output_files import output_fixed_route_network
 from pathlib import Path
 from REQreate.retrieve_network import download_network_information
+from REQreate.retrieve_hospitals import hospital_lookups
 from REQreate.compute_distance_matrix import _get_distance_matrix
 from shapely.geometry import Point
 from shapely.geometry import Polygon
@@ -552,24 +553,14 @@ if __name__ == '__main__':
 
                                             inst.parameters[j['name']]['list_ids'] = []
                                             
-                                            # No hospitals listed: use every hospital, by index. Many OSM hospitals have
-                                            # no name (NaN), so looking them up by name would fail.
-                                            if not inst.parameters[j['name']]['list']:
-                                                hospital_lookups = [(h, [h_idx]) for h, h_idx in zip(inst.network.hospitals['hospital_name'], inst.network.hospitals.index)]
-                                                inst.parameters[j['name']]['list'] = inst.network.hospitals['hospital_name'].tolist()
-                                            else:
-                                                hospital_lookups = [(h, inst.network.hospitals.index[inst.network.hospitals['hospital_name'] == h].tolist())
-                                                                    for h in inst.parameters[j['name']]['list']]
-
-                                            for h, idxs in hospital_lookups:
-
-                                                    if len(idxs) > 0:
-                                                            index_hospital = idxs[0]
-                                                            inst.parameters[j['name']]['list_ids'].append(index_hospital)
-                                                            inst.parameters[j['name']]['list_node_drive'].append(inst.network.hospitals.loc[index_hospital, 'osmid_drive'])
-                                                            inst.parameters[j['name']]['list_node_walk'].append(inst.network.hospitals.loc[index_hospital, 'osmid_walk'])
-                                                    else:
-                                                            raise ValueError('no hospital named after '+str(h))
+                                            names = inst.parameters[j['name']]['list']
+                                            lookups = hospital_lookups(inst.network.hospitals, names)
+                                            if not names:
+                                                inst.parameters[j['name']]['list'] = [h for h, _ in lookups]
+                                            for _, index_hospital in lookups:
+                                                inst.parameters[j['name']]['list_ids'].append(index_hospital)
+                                                inst.parameters[j['name']]['list_node_drive'].append(inst.network.hospitals.loc[index_hospital, 'osmid_drive'])
+                                                inst.parameters[j['name']]['list_node_walk'].append(inst.network.hospitals.loc[index_hospital, 'osmid_walk'])
                                     else:
 
                                         for x in data['places']:
