@@ -9,6 +9,7 @@ gets requests refused by the public Overpass API.
 """
 
 import argparse
+import html
 import json
 import os
 import socket
@@ -21,6 +22,13 @@ import urllib.request
 from . import __version__
 
 APP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webapp", "app.py")
+
+_PAGE = ('<html><body style="font-family:sans-serif;display:flex;flex-direction:column;'
+         'align-items:center;justify-content:center;height:90vh;color:#333">{}</body></html>')
+LOADING_HTML = _PAGE.format(
+    "<h2>Starting REQreate&hellip;</h2><p>This takes a few seconds, longer the first time.</p>")
+ERROR_HTML = _PAGE.format(
+    "<h2>REQreate could not start</h2><p>{error}</p><p>Details are in {log}</p>")
 
 
 def _find_free_port():
@@ -110,20 +118,35 @@ def _run_window_app(args):
         "true",
     ]
 
-    proc = subprocess.Popen(cmd)
+    # The server writes to a log file, not a console: the desktop launcher runs without one.
+    log_path = os.path.abspath("reqreate-app.log")
+    log = open(log_path, "w")
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     fallback = False
+    failed = []
     try:
-        _wait_for_health(url, proc)
         try:
+            # The window opens at once with a loading page and switches to the app when the server is up.
+            window = webview.create_window("REQreate", html=LOADING_HTML, width=1280, height=900)
+
+            def load_app():
+                try:
+                    _wait_for_health(url, proc)
+                    window.load_url(url)
+                except Exception as exc:
+                    failed.append(exc)
+                    window.load_html(ERROR_HTML.format(error=html.escape(str(exc)), log=html.escape(log_path)))
+
             webview.settings["ALLOW_DOWNLOADS"] = True
-            webview.create_window("REQreate", url, width=1280, height=900)
-            webview.start()
-            return 0
+            webview.start(load_app)
+            return 1 if failed else 0
         except Exception as exc:
             fallback = True
             print(f"Could not open desktop window: {exc}\nFalling back to browser.")
     finally:
         _terminate_process(proc)
+        log.close()
 
     if fallback:
         return _run_browser_app(args)

@@ -26,16 +26,22 @@ First run (asks you to type `Y` before doing anything):
    numpy, scipy, scikit-learn, matplotlib, geopy, jsonschema, streamlit, folium,
    streamlit-folium, plotly and pywebview, plus what those need. About 1 GB;
    several minutes.
-4. Opens the desktop app.
+4. Puts a **REQreate** shortcut on your desktop.
+5. Opens the desktop app.
 
-Later runs skip straight to step 4.
+Later runs skip straight to step 5, and the desktop shortcut does the same.
+The app runs without a console window: the setup window closes itself, and the
+app window shows "Starting REQreate…" until the app is ready. If it cannot
+start, the window says why; the full messages are in `reqreate-app.log` in
+`Documents\REQreate`.
 
 Instances are saved in `%USERPROFILE%\Documents\REQreate`. OpenStreetMap
 downloads are cached in `%LOCALAPPDATA%\reqreate\osm-cache`.
 
 ## Uninstall
 
-Delete `%LOCALAPPDATA%\reqreate` (the environment and download cache).
+Delete `%LOCALAPPDATA%\reqreate` (the environment and download cache) and the
+REQreate shortcut on your desktop.
 Your instances in `Documents\REQreate` are kept unless you delete them too.
 
 ## Overrides (for testing)
