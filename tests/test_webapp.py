@@ -280,11 +280,35 @@ class WebAppTests(unittest.TestCase):
                 self.widget(app, "button", "Download network").click().run()
                 self.assertEqual(len(app.exception), 0)
                 self.queue.submit_network.assert_called_once_with(
-                    "Test City", point=None, dist=None, fixed_lines=None
+                    "Test City", point=None, dist=None, fixed_lines=None, areas=None
                 )
                 self.assertTrue(any(
                     "Added to the queue (position 2)" in item.value for item in app.success
                 ))
+            finally:
+                os.chdir(previous_dir)
+
+    def test_network_download_passes_areas_and_find_lists_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previous_dir = os.getcwd()
+            try:
+                os.chdir(directory)
+                app = AppTest.from_file(str(APP_PATH)).run()
+                self.widget(app, "radio", "Navigation").set_value("Networks").run()
+                self.widget(app, "text_input", "Place or network name").set_value("Metro")
+                self.widget(app, "text_area", "Areas (optional, one per line)").set_value("Town A\n\n R123 \n")
+                with patch("REQreate.retrieve_network.suggest_places",
+                           return_value=[("R9", "boundary/administrative", "Town A, Country")]) as suggest:
+                    self.widget(app, "button", "Find place").click().run()
+                self.assertEqual(len(app.exception), 0)
+                self.assertEqual([c.args[0] for c in suggest.call_args_list], ["Town A", "R123"])
+                self.assertEqual(app.dataframe[0].value["OSM id"].tolist(), ["R9"])
+                self.queue.submit_network.assert_not_called()
+
+                self.widget(app, "button", "Download network").click().run()
+                self.queue.submit_network.assert_called_once_with(
+                    "Metro", point=None, dist=None, fixed_lines=None, areas=["Town A", "R123"]
+                )
             finally:
                 os.chdir(previous_dir)
 

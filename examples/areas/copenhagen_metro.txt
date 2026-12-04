@@ -1,0 +1,25 @@
+# Copenhagen metropolitan area: the 17 municipalities of Statistics Denmark's
+# regions "Byen København" (NUTS-3 DK011) and "Københavns omegn" (DK012).
+# Use: reqreate network "Copenhagen_metro" --area-file examples/areas/copenhagen_metro.txt
+# Add a municipality by adding a line; an OSM id such as R12345 also works.
+
+# Byen København
+Københavns Kommune, Denmark
+Frederiksberg Kommune, Denmark
+Dragør Kommune, Denmark
+Tårnby Kommune, Denmark
+
+# Københavns omegn
+Albertslund Kommune, Denmark
+Ballerup Kommune, Denmark
+Brøndby Kommune, Denmark
+Gentofte Kommune, Denmark
+Gladsaxe Kommune, Denmark
+Glostrup Kommune, Denmark
+Herlev Kommune, Denmark
+Hvidovre Kommune, Denmark
+Høje-Taastrup Kommune, Denmark
+Ishøj Kommune, Denmark
+Lyngby-Taarbæk Kommune, Denmark
+Rødovre Kommune, Denmark
+Vallensbæk Kommune, Denmark

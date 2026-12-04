@@ -29,6 +29,7 @@ Networks can also be built from a terminal with `reqreate network "Maastricht, N
 
 - Browse built networks with their last-modified date and folder size.
 - Download a network by place name or around a longitude/latitude point and radius.
+- Combine several places into one network area, e.g. the municipalities of a metropolitan area, by listing them under **Areas**, one per line. **Find place** shows matching OpenStreetMap places with their ids; an id such as `R12345` can be used as an area when a name is ambiguous or not found. From a terminal: `reqreate network "Copenhagen_metro" --area-file examples/areas/copenhagen_metro.txt`. The OSM boundaries used are saved in the network folder as `areas.json`.
 - Bus stop locations are included with the built network.
 - Clicking **Download network** adds a job; follow its progress on **Queue**.
 

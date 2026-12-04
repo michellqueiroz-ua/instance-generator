@@ -157,6 +157,11 @@ elif page == "Networks":
             placeholder="e.g., Maastricht, Netherlands",
         )
         source = st.radio("Build from", ["Place name", "Point and radius"])
+        areas_text = st.text_area(
+            "Areas (optional, one per line)",
+            placeholder="Place names or OSM ids such as R12345 that together make the network area.\n"
+                        "Leave empty to use the name above. Use 'Find place' to look up ids.",
+        )
         point = None
         dist = None
         if source == "Point and radius":
@@ -170,6 +175,25 @@ elif page == "Networks":
             point = (lon, lat)
         fixed_lines = st.selectbox("Public transport fixed lines", ["None", "osm"])
         build_submitted = st.form_submit_button("Download network")
+        find_submitted = st.form_submit_button("Find place")
+
+    areas = [line.strip() for line in areas_text.splitlines() if line.strip()]
+    if find_submitted:
+        from REQreate.retrieve_network import suggest_places
+        for query in areas or [place_name.strip()]:
+            if not query:
+                st.error("Enter a place name or an area to search for.")
+                continue
+            try:
+                matches = suggest_places(query)
+            except Exception as error:
+                st.error(f"Search for '{query}' failed: {error}")
+                continue
+            st.markdown(f"**Matches for '{query}'**")
+            if matches:
+                st.dataframe(pd.DataFrame(matches, columns=["OSM id", "Type", "Name"]), hide_index=True)
+            else:
+                st.warning("No matches. Try the local-language name, or list the municipalities it covers.")
 
     if build_submitted:
         if not place_name.strip():
@@ -181,6 +205,7 @@ elif page == "Networks":
                     point=point,
                     dist=dist,
                     fixed_lines=None if fixed_lines == "None" else fixed_lines,
+                    areas=areas or None,
                 )
                 st.success(f"Added to the queue (position {position})")
                 st.info("Follow progress on the Queue page.")

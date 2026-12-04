@@ -101,7 +101,7 @@ class GenerateCliTests(unittest.TestCase):
 
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
-            "Test City", point=None, dist=None, get_fixed_lines="osm", exclude_places=None
+            "Test City", point=None, dist=None, get_fixed_lines="osm", exclude_places=None, areas=None
         )
 
     def test_network_command_forwards_excluded_places(self):
@@ -113,8 +113,37 @@ class GenerateCliTests(unittest.TestCase):
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
             "Test Region", point=None, dist=None, get_fixed_lines=None,
-            exclude_places=["Island A", "Island B"],
+            exclude_places=["Island A", "Island B"], areas=None,
         )
+
+    def test_network_command_combines_areas_and_area_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            area_file = os.path.join(directory, "metro.txt")
+            with open(area_file, "w", encoding="utf-8") as file:
+                file.write("# comment\n\nTown B, Country\n  R123  \n")
+            with patch("REQreate.retrieve_network.build_network") as build_network:
+                result = cli.main(
+                    ["network", "Metro", "--area", "Town A, Country", "--area-file", area_file]
+                )
+
+        self.assertEqual(result, 0)
+        build_network.assert_called_once_with(
+            "Metro", point=None, dist=None, get_fixed_lines=None, exclude_places=None,
+            areas=["Town A, Country", "Town B, Country", "R123"],
+        )
+
+    def test_network_command_reports_unknown_place_without_traceback(self):
+        from REQreate.retrieve_network import PlaceNotFoundError
+
+        stderr = io.StringIO()
+        with patch(
+            "REQreate.retrieve_network.build_network",
+            side_effect=PlaceNotFoundError("No OSM boundary found for 'Nowhere'"),
+        ), contextlib.redirect_stderr(stderr):
+            result = cli.main(["network", "Nowhere"])
+
+        self.assertEqual(result, 1)
+        self.assertIn("No OSM boundary found for 'Nowhere'", stderr.getvalue())
 
     def test_network_command_parses_point_and_radius(self):
         with patch("REQreate.retrieve_network.build_network") as build_network:
@@ -124,7 +153,8 @@ class GenerateCliTests(unittest.TestCase):
 
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
-            "Test City", point=(4.4, 51.2), dist=1200.0, get_fixed_lines=None, exclude_places=None
+            "Test City", point=(4.4, 51.2), dist=1200.0, get_fixed_lines=None, exclude_places=None,
+            areas=None,
         )
 
     def test_network_command_requires_point_and_radius_together(self):
