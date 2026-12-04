@@ -1,8 +1,15 @@
 # tools/
 
-Scripts for the chapter. Python standard library only. They only read the chapter repository.
+Small checks for the HPC batches and the chapter. Standard library only. Tests: `python -m pytest -q tools` from the repository root. The chapter scripts only read the chapter repository.
 
-## check_chapter.py
+## Batch checks
+
+| Tool | What it does |
+|---|---|
+| `check_design.py` | Checks a generated batch against `design.json`: instance ranges, Latin hypercube, fixed settings, fleet count, ranges and strata, walking time in the configs. `python tools/check_design.py --design-json isa-features-plan-implementation/isa_set/design.json --batch-dir <work folder> --batch N [--n 100]`. Exit code 1 on any FAIL. |
+| `lsf_summary.py` | Reads LSF logs (files or folders) and prints status, CPU time, Run time, utilisation and Max Memory per job, then a PASS or FAIL per kind (solver, features) against the pass table of the probe. `python tools/lsf_summary.py <logs> [--kind solver\|features\|generation\|other] [--rows-per-block 10]`. Exit code 1 on any FAIL. |
+
+## Chapter: check_chapter.py
 
 Replaces: copy the chapter, compile, grep the log, count the TODOs by hand.
 
@@ -14,7 +21,7 @@ python tools/check_chapter.py --chapter-dir "<path to the chapter>" --todos on|o
 - Prints one table: PDF made, pages (`pdfinfo`, else the log), error lines (`!`), undefined references, undefined citations, overfull boxes above 10 pt (count only), and `\TODO{` and `\pending{` per section and table file of the original (commented lines are ignored).
 - Exit code 1 on any error, undefined reference or citation, or when no PDF is made. Otherwise 0.
 
-## trace_numbers.py
+## Chapter: trace_numbers.py
 
 Replaces: reading the chapter to check that every number has a file and a command behind it.
 
