@@ -19,7 +19,7 @@ A job that failed (exit code, TERM_ line) or has no readable summary makes the k
 --kind sets the kind for every log; without it the kind comes from the file name (rows_* solver, features* features,
 gen* generation, otherwise other). Folders are searched for *.out and *.log.
 
-Exit code 1 if any kind is FAIL. Only the standard library is used.
+Exit code 1 if any kind is FAIL or a log cannot be read. Only the standard library is used.
 """
 
 import argparse
@@ -185,12 +185,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     files, explicit = collect(args.paths)
-    by_kind, table = {}, []
+    by_kind, table, code = {}, [], 0
     for path in files:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError as error:
             table.append((path.name, "?", f"unreadable ({error.__class__.__name__})"))
+            code = 1
             continue
         jobs = parse_log(text)
         if not jobs:
@@ -213,7 +214,6 @@ def main(argv=None):
     for label, kind, text in table:
         print(f"{label:<{width}}  {kind:<10} {text}")
     print()
-    code = 0
     for kind in KINDS:
         if kind in by_kind:
             lines, v = kind_summary(kind, by_kind[kind], args.rows_per_block)

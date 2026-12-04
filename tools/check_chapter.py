@@ -20,6 +20,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from trace_numbers import strip_comment
+
 # Build products and things that must not be copied into the temporary folder.
 SKIP_DIRS = {".git", "__pycache__"}
 SKIP_SUFFIXES = {
@@ -105,11 +107,6 @@ def parse_log(text: str) -> dict:
         "overfull_big": overfull_big,
         "pages_log": pages,
     }
-
-
-def strip_comment(line: str) -> str:
-    """Cut a LaTeX line at the first % that is not escaped."""
-    return re.split(r"(?<!\\)%", line, maxsplit=1)[0]
 
 
 def count_markers(tex: str) -> dict:

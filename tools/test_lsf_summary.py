@@ -11,8 +11,8 @@ sys.path.insert(0, str(TOOLS))
 
 import lsf_summary
 
-# The real example logs live in local_only/ of the main checkout (never pushed); LSF_REAL_LOGS overrides the folder.
-REAL_LOGS = Path(os.environ.get("LSF_REAL_LOGS", r"C:\Users\micqu\Desktop\instance-generator\local_only\results_isa"))
+# The real example logs live in local_only/ of the main checkout (never pushed); set LSF_REAL_LOGS to that folder.
+REAL_LOGS = Path(os.environ.get("LSF_REAL_LOGS", "local_only/results_isa"))
 
 
 def log(status="Successfully completed.", cpu="500.00 sec.", mem="1400 MB", run="520 sec.", swap="-", term=""):
@@ -41,6 +41,11 @@ def run_tool(*args):
 
 
 class ParseTests(unittest.TestCase):
+    def test_an_unreadable_log_fails_the_run(self):
+        code, out = run_tool(str(Path(tempfile.gettempdir()) / "no_such_job.out"))
+        self.assertEqual(code, 1)
+        self.assertIn("unreadable", out)
+
     def test_a_completed_job_is_parsed(self):
         (job,) = lsf_summary.parse_log(log())
         self.assertTrue(job["ok"])

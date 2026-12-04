@@ -2,7 +2,7 @@
 check_design.py - does a generated batch match isa_set/design.json?
 
     python tools/check_design.py --design-json isa-features-plan-implementation/isa_set/design.json \
-        --batch-dir <work folder> --batch 4 [--n 100] [--seed 1]
+        --batch-dir <work folder> --batch 4 [--n 100] [--seed 1] [--set NAME=VALUE ...]
 
 --batch-dir is the folder that make_batch.py wrote to (its --work): it holds design/batch_NN.csv,
 design/batch_NN_fleets.json and configs/batch_NN/. A flat folder with the three files side by side also works.
@@ -179,8 +179,13 @@ def check_configs(design, config_dir, n, seed, report):
                        f"requests {config.get('requests')}")
 
 
-def run(design_json, batch_dir, batch, n=100, seed=1):
+def run(design_json, batch_dir, batch, n=100, seed=1, held=()):
     design = json.loads(Path(design_json).read_text(encoding="utf-8"))
+    for assignment in held:  # the --set of make_batch.py: a drawn setting held fixed
+        name, _, value = assignment.partition("=")
+        if name not in design["instance"]:
+            raise SystemExit(f"--set {assignment}: {name} is not an instance setting of design.json")
+        design["instance"][name] = float(value)
     batch_dir = Path(batch_dir)
     report = Report()
     tag = f"batch_{batch:02d}"
@@ -211,8 +216,10 @@ def main(argv=None):
     parser.add_argument("--batch", type=int, required=True)
     parser.add_argument("--n", type=int, default=100, help="instances expected in the batch")
     parser.add_argument("--seed", type=int, default=1, help="seed for the random config that is checked")
+    parser.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
+                        help="the same --set as make_batch.py got for this batch; may be repeated")
     args = parser.parse_args(argv)
-    report = run(args.design_json, args.batch_dir, args.batch, args.n, args.seed)
+    report = run(args.design_json, args.batch_dir, args.batch, args.n, args.seed, args.set)
     print(report.text())
     return 1 if report.failed else 0
 

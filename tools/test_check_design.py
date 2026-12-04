@@ -18,7 +18,7 @@ import check_design
 ZONES = [("zone0", 100, 0), ("zone1", 50, 50), ("zone2", 0, 100), ("zone3", 50, 50)]
 
 
-def make_real_batch(work, batch=4, n=100):
+def make_real_batch(work, batch=4, n=100, extra=()):
     """Runs the real make_batch.py with a fake zone-weights file (as test_t20_zone_weights.py does)."""
     weights = Path(work) / "zone_weights.csv"
     with open(weights, "w", newline="") as f:
@@ -27,7 +27,7 @@ def make_real_batch(work, batch=4, n=100):
         for name, home, place in ZONES:
             writer.writerow([name, 3, home, place, 0.9 if name == "zone1" else 0.0])
     subprocess.run([sys.executable, str(ISA / "make_batch.py"), "--batch", str(batch), "--n", str(n),
-                    "--work", str(Path(work) / "w"), "--zone-weights", str(weights)],
+                    "--work", str(Path(work) / "w"), "--zone-weights", str(weights), *extra],
                    check=True, capture_output=True, text=True)
     return Path(work) / "w"
 
@@ -145,6 +145,14 @@ class CheckDesignTests(unittest.TestCase):
     def test_missing_files_fail_instead_of_crashing(self):
         report = check_design.run(DESIGN, self.work / "nowhere", 4, 100)
         self.assertTrue(report.failed)
+
+    def test_a_batch_made_with_set_passes_only_with_the_same_set(self):
+        held = ["--set", "inbound_share=1", "--set", "concentration=1.5"]
+        work = make_real_batch(self.copy_tmp.name, batch=5, n=10, extra=held)
+        self.assertIn("instances: inbound_share Latin hypercube",
+                      [name for name, ok, _ in check_design.run(DESIGN, work, 5, 10).lines if not ok])
+        report = check_design.run(DESIGN, work, 5, 10, held=held[1::2])
+        self.assertEqual(report.failed, [], report.text())
 
     def test_stratum_matching_allows_rounding_at_a_boundary(self):
         # strata of 10-25% with 10 draws are 1.5 wide; stratum 1 starts at 11.5, and 11.496 only counts with the tolerance
