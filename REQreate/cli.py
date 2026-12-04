@@ -126,18 +126,18 @@ def _run_window_app(args):
     fallback = False
     failed = []
     try:
-        # The window opens at once with a loading page and switches to the app when the server is up.
-        window = webview.create_window("REQreate", html=LOADING_HTML, width=1280, height=900)
-
-        def load_app():
-            try:
-                _wait_for_health(url, proc)
-                window.load_url(url)
-            except Exception as exc:
-                failed.append(exc)
-                window.load_html(ERROR_HTML.format(error=html.escape(str(exc)), log=html.escape(log_path)))
-
         try:
+            # The window opens at once with a loading page and switches to the app when the server is up.
+            window = webview.create_window("REQreate", html=LOADING_HTML, width=1280, height=900)
+
+            def load_app():
+                try:
+                    _wait_for_health(url, proc)
+                    window.load_url(url)
+                except Exception as exc:
+                    failed.append(exc)
+                    window.load_html(ERROR_HTML.format(error=html.escape(str(exc)), log=html.escape(log_path)))
+
             webview.settings["ALLOW_DOWNLOADS"] = True
             webview.start(load_app)
             return 1 if failed else 0

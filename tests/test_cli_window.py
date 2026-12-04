@@ -73,6 +73,25 @@ class CliWindowTests(unittest.TestCase):
         mock_health.assert_called_once_with("http://localhost:9999", mock_proc)
         mock_webview.create_window.return_value.load_url.assert_called_once_with("http://localhost:9999")
 
+    def test_window_creation_raising_falls_back_to_browser(self):
+        mock_proc = Mock()
+        mock_proc.poll.return_value = None
+        mock_webview = MagicMock()
+        mock_webview.settings = {}
+        mock_webview.create_window.side_effect = RuntimeError("no GUI backend")
+        mock_stcli = Mock()
+        mock_stcli.main.return_value = 0
+
+        with patch("subprocess.Popen", return_value=mock_proc), \
+             patch.dict(sys.modules, {"webview": mock_webview, "streamlit.web.cli": mock_stcli}), \
+             patch("sys.stdout", io.StringIO()), \
+             patch("sys.exit") as mock_exit:
+            cli.main(["app", "--window"])
+
+        mock_proc.terminate.assert_called_once()
+        mock_stcli.main.assert_called_once()
+        mock_exit.assert_called_once_with(0)
+
     def test_window_shows_the_error_when_the_server_does_not_start(self):
         mock_proc = Mock()
         mock_proc.poll.return_value = None

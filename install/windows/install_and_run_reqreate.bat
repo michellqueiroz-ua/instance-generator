@@ -81,6 +81,7 @@ if errorlevel 1 goto :failed
 echo.
 rem Desktop shortcut that starts the app without a console window. Paths come in through
 rem the environment, so a quote in a user name cannot break the PowerShell command.
+if not exist "%REQREATE_WORKDIR%" mkdir "%REQREATE_WORKDIR%"
 powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\REQreate.lnk'); $s.TargetPath = $env:REQREATE_VENV + '\Scripts\pythonw.exe'; $s.Arguments = '-m REQreate.cli app --window'; $s.WorkingDirectory = $env:REQREATE_WORKDIR; $s.Save()"
 if errorlevel 1 (echo Could not create the desktop shortcut; start REQreate with this file instead.) else (echo Added a REQreate shortcut to your desktop.)
 echo Setup finished.
