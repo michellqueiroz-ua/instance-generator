@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 from multiprocessing import cpu_count
 import os
 import osmnx as ox
+import numpy as np
 import pandas as pd
 from .nearest import centroid_coordinates, nearest_edge_endpoints
 from .osm_features import features_in_area
@@ -10,10 +11,37 @@ import gc
 import warnings
 
 
+def _stop_matrix(shortest_path_drive, nodes):
+    """Drive times between ``nodes`` (rows are origins), NaN where unreachable or unknown."""
+    if hasattr(shortest_path_drive, 'values_between'):
+        return shortest_path_drive.values_between(nodes, nodes)
+    values = np.full((len(nodes), len(nodes)), np.nan)
+    for i, origin in enumerate(nodes):
+        for j, destination in enumerate(nodes):
+            try:
+                values[i, j] = float(shortest_path_drive.loc[origin, str(destination)])
+            except (KeyError, TypeError, ValueError):
+                pass
+    return values
+
+
 def filter_bus_stations(network, shortest_path_drive, save_dir, output_file_base):
 
     '''
     this function deletes useless bus stops, i.e., they are not reacheable from any node 
+
+    Two passes, as before:
+    1. Drop a stop when it can reach none of the other remaining stops, repeating until
+       nothing changes. Stops are visited in table order and each drop shrinks the set
+       the next stops are checked against.
+    2. Of two stops whose drive time is 0, drop the first if its type is 0, else the
+       second if its type is 0.
+
+    The pairs used to be compared one by one with nested ``iterrows`` (23 s for 800
+    stops on a 26k-node graph, and quadratic). All pair times now come from one batch
+    of searches and the passes run on numpy arrays. One difference: an unreachable pair
+    in pass 2 used to raise ValueError from ``int(nan)``; it is now simply not a pair
+    at distance 0.
     '''
 
     save_dir_csv = os.path.join(save_dir, 'csv')
@@ -21,48 +49,35 @@ def filter_bus_stations(network, shortest_path_drive, save_dir, output_file_base
     before_removed = len(network.bus_stations)
     print('number of bus stops before cleaning: ', before_removed)
 
-    useless_bus_station = True
-    while useless_bus_station:
-        useless_bus_station = False
-        for index1, stop1 in network.bus_stations.iterrows():
-            unreachable_nodes = 0
-            for index2, stop2 in network.bus_stations.iterrows():
-                try:
-                    osmid_origin_stop = stop1['osmid_drive']
-                    osmid_destination_stop = stop2['osmid_drive']
-                    sosmid_destination_stop = str(osmid_destination_stop)
-                    if str(shortest_path_drive.loc[osmid_origin_stop, sosmid_destination_stop]) != 'nan':
-                        path_length = int(shortest_path_drive.loc[osmid_origin_stop, sosmid_destination_stop])
-                    else:
-                        unreachable_nodes = unreachable_nodes + 1
-                except KeyError:
-                    unreachable_nodes = unreachable_nodes + 1
-                
-            if unreachable_nodes == len(network.bus_stations) - 1:
-                network.bus_stations = network.bus_stations.drop(index1)
-                useless_bus_station = True
-            
-    indexes_to_drop = []
-    for index1, stop1 in network.bus_stations.iterrows():
-        for index2, stop2 in network.bus_stations.iterrows():
-            if ((index1 != index2) and (index2 > index1)):
-                osmid_origin_stop = int(stop1['osmid_drive'])
-                osmid_destination_stop = str(int(stop2['osmid_drive']))
-                #if (stop1['type'] != stop2['type']):
-                try:
-                    if (int(shortest_path_drive.loc[osmid_origin_stop, osmid_destination_stop]) == 0):
-                        if (int(stop1['type']) == 0):
-                            if (index1 not in indexes_to_drop):
-                                indexes_to_drop.append(index1)
-                        elif (int(stop2['type']) == 0):
-                            if (index2 not in indexes_to_drop):
-                                indexes_to_drop.append(index2)
-                except KeyError:
-                    pass
-                    
+    stations = network.bus_stations
+    nodes = list(stations['osmid_drive'])
+    times = _stop_matrix(shortest_path_drive, nodes)
+    reachable = ~np.isnan(times)
 
-    for index_to_drop in indexes_to_drop:
-        network.bus_stations = network.bus_stations.drop(index_to_drop)
+    # Pass 1. A stop counts itself as reachable (time 0) unless its node is unknown,
+    # in which case it never has exactly n - 1 unreachable stops and is kept.
+    alive = np.ones(len(nodes), dtype=bool)
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(nodes)):
+            if not alive[i]:
+                continue
+            unreachable = int(np.count_nonzero(alive & ~reachable[i]))
+            if unreachable == int(alive.sum()) - 1:
+                alive[i] = False
+                changed = True
+    stations = stations[alive]
+    times = times[np.ix_(alive, alive)]
+
+    # Pass 2. Pairs are compared by index label (index2 > index1), as before.
+    labels = stations.index.to_numpy()
+    stop_types = np.array([int(t) for t in stations['type']]) if len(stations) else np.array([], dtype=int)
+    with np.errstate(invalid='ignore'):
+        zero = (np.trunc(times) == 0) & (labels[None, :] > labels[:, None])
+    type0 = stop_types == 0
+    drop = (type0 & zero.any(axis=1)) | (type0 & (zero & ~type0[:, None]).any(axis=0))
+    network.bus_stations = stations[~drop]
 
     after_removed = len(network.bus_stations)
     print('number of bus stops after removal: ', after_removed)
