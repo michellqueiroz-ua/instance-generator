@@ -26,7 +26,7 @@ correlation-based feature selection before the projection.  **Use this for
 anything going into the thesis.**
 
 The package is optional (PolyForm Noncommercial License 1.0.0) and pins
-``numpy<2`` and ``pandas<3``, so it stays out of ``pyproject.toml`` and cannot
+``numpy<2`` and ``pandas<2.3``, so it stays out of ``pyproject.toml`` and cannot
 share an environment with REQreate.  Install it in its own virtualenv and run
 this script from there:
 
@@ -452,7 +452,7 @@ def _package_projection(
         raise PipelineError(
             "the instancespace package is not importable here "
             f"({exc}). It is optional (PolyForm Noncommercial License 1.0.0) and "
-            "requires numpy<2 and pandas<3, so install it in its own "
+            "requires numpy<2 and pandas<2.3, so install it in its own "
             "virtualenv rather than alongside REQreate:\n"
             "    python -m venv .venv-isa\n"
             "    .venv-isa/Scripts/pip install \"instancespace==0.4.1\"\n"

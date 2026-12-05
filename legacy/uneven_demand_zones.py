@@ -7,9 +7,11 @@ import shapely
 from shapely.geometry import Polygon
 from shapely.geometry import Point
 from pathlib import Path
-# Runnable as a script from inside this directory (python 2assign_bus_stops_zones.py) as well as
-# via `python -m REQreate.2assign_bus_stops_zones`; put the repository root on sys.path so the
-# REQreate package resolves either way.
+# Archived one-off script: builds the two hard-coded Chicago demand zones (zone70 around the
+# network centroid, zone30 around 41.767025, -87.689840) used for examples/uneven_demand/ and
+# writes zones_uneven_demand.csv. Run from the folder holding the "Chicago, Illinois" network:
+#     python legacy/uneven_demand_zones.py
+# The repository root is put on sys.path so the REQreate package resolves.
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 
