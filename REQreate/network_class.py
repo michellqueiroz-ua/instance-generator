@@ -42,21 +42,31 @@ class Network:
 
        
 
-    def get_eta_walk(self, u, v, walk_speed):
+    def get_eta_walk(self, u, v, walk_speed, max_eta=None):
 
         u = int(u)
         v = int(v)
         #returns estimated time walking in seconds from origin_node to destination_node
         #in the case of walking, there is no difference between origin/destination
-        
+        #
+        # With max_eta, only walks of at most max_eta seconds are searched for and longer
+        # ones return -1, like unreachable ones. Callers that discard longer walks anyway
+        # (stops within walking range) get the same answers from a much smaller search.
+
+        matrix = self.shortest_path_walk
+        if max_eta is not None and hasattr(matrix, 'get_within'):
+            # The margin keeps float rounding from cutting off a walk of exactly max_eta.
+            limit = max_eta * walk_speed * 1.01 + 1.0
+            lookup = lambda a, b: matrix.get_within(a, b, limit)
+        else:
+            lookup = lambda a, b: matrix.loc[a, str(b)]
+
         try:
-            sv = str(v)
-            distance_walk = self.shortest_path_walk.loc[u, sv]
+            distance_walk = lookup(u, v)
         except KeyError:
 
             try:
-                su = str(u)
-                distance_walk = self.shortest_path_walk.loc[v, su]
+                distance_walk = lookup(v, u)
             
             except KeyError:
                 

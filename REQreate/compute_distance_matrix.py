@@ -106,6 +106,8 @@ if RAY_AVAILABLE:
 # need several GB per matrix and a generation job is killed by the memory limit.
 MAX_CACHED_ROWS = 5000
 MAX_CACHE_BYTES = 400 * 1024 * 1024
+# Bounded searches (``get_within``) keep only the nodes they reached, so they are small.
+MAX_CACHED_BOUNDED_ROWS = 256
 
 _UNREACHABLE_INT = -1
 
@@ -175,6 +177,7 @@ class LazyDistanceMatrix:
             shape=(len(self.nodes), len(self.nodes)),
         )
         self._rows = OrderedDict()
+        self._bounded_rows = OrderedDict()
         self.loc = _Loc(self)
 
     def __contains__(self, node):
@@ -213,15 +216,90 @@ class LazyDistanceMatrix:
             return math.nan if value == _UNREACHABLE_INT else int(value)
         return float(value) if np.isfinite(value) else math.nan
 
+    def get_within(self, origin, destination, limit):
+        """Like ``get``, but only searches up to ``limit`` from ``origin``.
+
+        Returns the same value as ``get`` when that value is at most ``limit``, and NaN
+        otherwise (also NaN for unreachable destinations). Stop lookups only care about stops within walking
+        range, and a search capped there settles a few hundred nodes instead of the
+        whole graph (0.6 ms instead of 21 ms on a 160k-node walk graph).
+        """
+        index = self._index(origin)
+        destination_index = self._index(destination)
+        full = self._rows.get(index)
+        if full is not None:
+            value = self.get(origin, destination)
+            return value if value <= limit else math.nan
+
+        key = (index, float(limit))
+        reached = self._bounded_rows.get(key)
+        if reached is None:
+            # Search a little past the limit so that stored values (truncated seconds,
+            # or float32 lengths) equal to the limit are not cut off.
+            if self.value_type is int:
+                search_limit = math.floor(limit) + 1
+            else:
+                search_limit = limit * (1 + 1e-6) + 1e-6
+            distances = dijkstra(self.graph, directed=self.directed, indices=index, limit=search_limit)
+            found = np.flatnonzero(np.isfinite(distances))
+            if self.value_type is int:
+                values = np.trunc(distances[found]).astype(np.int32)
+            else:
+                values = distances[found].astype(np.float32)
+            reached = dict(zip(found.tolist(), values.tolist()))
+            self._bounded_rows[key] = reached
+            if len(self._bounded_rows) > MAX_CACHED_BOUNDED_ROWS:
+                self._bounded_rows.popitem(last=False)
+        else:
+            self._bounded_rows.move_to_end(key)
+
+        value = reached.get(destination_index)
+        if value is None or value > limit:
+            return math.nan
+        return int(value) if self.value_type is int else float(value)
+
+    def values_between(self, origins, destinations, chunk=64):
+        """Values of ``get`` for every (origin, destination) pair, as a float64 array.
+
+        Unreachable pairs and nodes missing from the graph are NaN. The searches run
+        ``chunk`` origins at a time and nothing is added to the row cache.
+        """
+        def indices(nodes):
+            positions = []
+            for node in nodes:
+                try:
+                    positions.append(self._index(node))
+                except (KeyError, TypeError, ValueError):
+                    positions.append(-1)
+            return np.array(positions, dtype=np.int64)
+
+        rows, columns = indices(origins), indices(destinations)
+        result = np.full((len(rows), len(columns)), np.nan)
+        known_rows = np.flatnonzero(rows >= 0)
+        known_columns = np.flatnonzero(columns >= 0)
+        for start in range(0, len(known_rows), chunk):
+            block_rows = known_rows[start:start + chunk]
+            distances = dijkstra(self.graph, directed=self.directed, indices=rows[block_rows])
+            distances = np.atleast_2d(distances)[:, columns[known_columns]]
+            if self.value_type is int:
+                distances = np.trunc(distances)
+            else:
+                distances = distances.astype(np.float32).astype(np.float64)
+            distances[~np.isfinite(distances)] = np.nan
+            result[np.ix_(block_rows, known_columns)] = distances
+        return result
+
     def __getstate__(self):
         # The network object is pickled; ship the graph, not the cache.
         state = self.__dict__.copy()
         state["_rows"] = OrderedDict()
+        state["_bounded_rows"] = OrderedDict()
         del state["loc"]
         return state
 
     def __setstate__(self, state):
         self.__dict__.update(state)
+        self.__dict__.setdefault("_bounded_rows", OrderedDict())
         # A network pickled before the byte cap carries max_rows=5000; apply the cap on load.
         self.max_rows = min(self.max_rows, _byte_capped_rows(len(self.nodes)))
         self.loc = _Loc(self)

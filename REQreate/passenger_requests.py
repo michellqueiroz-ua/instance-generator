@@ -10,12 +10,6 @@ import osmnx as ox
 import pandas as pd
 import pickle
 import random
-try:
-    import ray
-    RAY_AVAILABLE = True
-except ImportError:
-    RAY_AVAILABLE = False
-    print("Warning: Ray not available. Using sequential processing.")
 import re
 import shapely
 from shapely.geometry import Point
@@ -634,7 +628,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                                         osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
 
-                                        eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'])
+                                        eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
                                         if (eta_walk >= 0) and (eta_walk <= attributes['max_walking']):
                                             stops.append(index)
                                             stops_walking_distance.append(eta_walk)
@@ -647,7 +641,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                     
                                 osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
 
-                                eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'])
+                                eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
                                 if (eta_walk >= 0) and (eta_walk <= attributes['max_walking']):
                                     stops.append(index)
                                     stops_walking_distance.append(eta_walk)
@@ -1062,30 +1056,19 @@ def _generate_requests(
 
     gc.collect()
     
-    if RAY_AVAILABLE:
-        ray.shutdown()
-        ray.init(num_cpus=12, object_store_memory=14000000000)
-
-        GA_id = ray.put(inst.GA)
-        network_id = ray.put(inst.network)
-        zonescsvid = ray.put(zonescsv)
-        sorted_attributes_id = ray.put(inst.sorted_attributes)
-        parameters_id = ray.put(inst.parameters)
-        
-        all_reqs = ray.get([_generate_single_data.remote(GA_id, network_id, sorted_attributes_id, parameters_id, i, method_poi, distances[i], pu, do, pdfunc, loc, scale, aux, time_stamps, replicate_num, reaction_times, num_requests, zonescsvid, inst.seed) for i in range(num_requests)]) 
-        
-        ray.shutdown()
-    else:
-        # Sequential processing
-        all_reqs = []
-        for i in range(num_requests):
-            if (i + 1) % 5 == 0 or i == 0:  # Progress every 5 requests (more frequent)
-                if logger:
-                    logger.progress(f"Generated {i + 1}/{num_requests} requests")
-                else:
-                    print(f"  → Generated {i + 1}/{num_requests} requests")
-            req = _generate_single_data_impl(inst.GA, inst.network, inst.sorted_attributes, inst.parameters, i, method_poi, distances[i], pu, do, pdfunc, loc, scale, aux, time_stamps, replicate_num, reaction_times, num_requests, zonescsv, inst.seed)
-            all_reqs.append(req)
+    # Requests are generated in this process. Dispatching them to ray re-unpickled the whole
+    # network (graphs and distance matrices) for every request, dropped the cached shortest-path
+    # rows and rebuilt the nearest-node index each time: 40 requests on a 160k-node walk graph
+    # took 199 s through ray on 4 CPUs against 1.9 s here.
+    all_reqs = []
+    for i in range(num_requests):
+        if (i + 1) % 5 == 0 or i == 0:  # Progress every 5 requests (more frequent)
+            if logger:
+                logger.progress(f"Generated {i + 1}/{num_requests} requests")
+            else:
+                print(f"  → Generated {i + 1}/{num_requests} requests")
+        req = _generate_single_data_impl(inst.GA, inst.network, inst.sorted_attributes, inst.parameters, i, method_poi, distances[i], pu, do, pdfunc, loc, scale, aux, time_stamps, replicate_num, reaction_times, num_requests, zonescsv, inst.seed)
+        all_reqs.append(req)
 
     
     
@@ -1106,11 +1089,6 @@ def _generate_requests(
     plt.savefig("gamma_distribution_plot.png")
     '''
 
-    if RAY_AVAILABLE:
-        del GA_id
-        del network_id
-        del sorted_attributes_id
-        del parameters_id
     gc.collect()
 
     margin = getattr(inst, 'servable_latest_arrival_margin', None)
@@ -1286,10 +1264,3 @@ def _generate_requests(
 
     del all_instance_data
     gc.collect()
-
-# Create ray-decorated version if ray is available
-if RAY_AVAILABLE:
-    _generate_single_data = ray.remote(_generate_single_data_impl)
-else:
-    # Non-ray version for sequential execution
-    _generate_single_data = _generate_single_data_impl
