@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from REQreate.webapp.attribute_library import build_attributes_list
+from REQreate.webapp.attribute_library import build_attributes_list, get_required_attributes
 
 
 PROBLEM_TYPES = ["DARP", "ODBRP", "Patient Transport"]
@@ -49,7 +49,8 @@ class InstanceSettings:
     num_requests: int = 10
     start_time: time = time(7, 0)
     end_time: time = time(8, 0)
-    selected_attributes: list = field(default_factory=list)
+    # None means the problem type's required attributes, as the form preselects.
+    selected_attributes: list = None
     custom_attribute_templates: list = field(default_factory=list)
     output_name: str = ""
     replicate_num: int = 1
@@ -113,7 +114,10 @@ def build_instance_config(settings):
     if settings.problem_type not in PROBLEM_TYPES:
         raise ValueError(f"Unknown problem type: {settings.problem_type}")
 
-    attributes = build_attributes_list(settings.problem_type, settings.selected_attributes)
+    selected = settings.selected_attributes
+    if selected is None:
+        selected = get_required_attributes(settings.problem_type)
+    attributes = build_attributes_list(settings.problem_type, selected)
     attributes.extend(settings.custom_attribute_templates)
     _override_attributes(attributes, settings)
 

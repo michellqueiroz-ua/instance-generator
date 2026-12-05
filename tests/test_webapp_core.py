@@ -14,7 +14,11 @@ from pathlib import Path
 import pandas as pd
 
 from REQreate.webapp import core
-from REQreate.webapp.attribute_library import get_attributes_for_problem, get_required_attributes
+from REQreate.webapp.attribute_library import (
+    build_attributes_list,
+    get_attributes_for_problem,
+    get_required_attributes,
+)
 
 
 def settings(problem_type, **overrides):
@@ -106,6 +110,15 @@ class BuildConfigTests(unittest.TestCase):
             "pdf": [{"type": "uniform", "loc": 2.0, "scale": 3.0}],
         })
         self.assertTrue(config["zone_probabilities"])
+
+    def test_required_attributes_by_default(self):
+        for problem in core.PROBLEM_TYPES:
+            with self.subTest(problem=problem):
+                config = core.build_instance_config(core.InstanceSettings(problem_type=problem, network="Test City"))
+                names = [a["name"] for a in config["attributes"]]
+                self.assertEqual(names, [a["name"] for a in build_attributes_list(
+                    problem, get_required_attributes(problem))])
+                self.assertTrue(names)
 
     def test_unknown_problem_is_rejected(self):
         with self.assertRaises(ValueError):
