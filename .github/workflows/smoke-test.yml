@@ -200,7 +200,11 @@ jobs:
               `/actions/runs/${process.env.GITHUB_RUN_ID}`;
 
             const results = scenarios.map(name => {
-              const dir = path.join('artifacts', `instance-${process.env.GITHUB_RUN_ID}-${name}`);
+              // download-artifact puts each artifact in its own folder only
+              // when the pattern matches several; a single match is extracted
+              // straight into artifacts/. Look in both places.
+              const own = path.join('artifacts', `instance-${process.env.GITHUB_RUN_ID}-${name}`);
+              const dir = fs.existsSync(own) || scenarios.length > 1 ? own : 'artifacts';
               const values = Object.fromEntries(
                 read(path.join(dir, 'result.env'), 10).split('\n')
                   .filter(line => line.includes('=')).map(line => line.split('='))
