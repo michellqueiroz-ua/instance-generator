@@ -373,17 +373,17 @@ Rules:
 
 MATILDA (https://github.com/andremun/InstanceSpace) is the University of Melbourne toolbox implementing the full ISA pipeline including PILOT projection and footprint analysis.
 
-> **Corrected May 2026 (T14).** This section previously documented `pip install matilda` and an `InstanceSpace(features=..., performance=...).fit()` API. Both were wrong. The package name and the API below were verified against an actual install (`instancespace` 0.2.1).
+> **Corrected May 2026 (T14).** This section previously documented `pip install matilda` and an `InstanceSpace(features=..., performance=...).fit()` API. Both were wrong. The package name and the API below were verified against an actual install (`instancespace` 0.2.1; the pipeline now pins 0.4.1, which is licensed PolyForm Noncommercial 1.0.0 rather than GPL-3.0 — see the README's "Data and licenses" section).
 
 ### Python interface (preferred)
 
 The correct package is **`instancespace`** — the Melbourne group's Python port. The PyPI package named `matilda` is an unrelated project and must not be installed for this.
 
-**It cannot share an environment with REQreate.** `instancespace` 0.2.1 pins `numpy<2` and `pandas<3`; installing it alongside REQreate downgrades both and breaks osmnx. Use a dedicated virtualenv:
+**It cannot share an environment with REQreate.** `instancespace` 0.4.1 pins `numpy<2` and `pandas<2.3`; installing it alongside REQreate downgrades both and breaks osmnx. Use a dedicated virtualenv:
 
 ```bash
 python -m venv .venv-isa
-.venv-isa/Scripts/pip install instancespace     # pulls numpy 1.26.x, pandas 2.x
+.venv-isa/Scripts/pip install "instancespace==0.4.1"     # pulls numpy 1.26.x, pandas 2.2.x
 .venv-isa/Scripts/python src/isa_pipeline.py --method package
 ```
 

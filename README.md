@@ -278,9 +278,11 @@ Optional external tools and noncommercial dependencies:
 - **Instance-space analysis package (`instancespace 0.4.1`)**: Strictly optional
   and omitted from `pyproject.toml`. Running `src/isa_pipeline.py --method
   package` uses `instancespace` (`0.4.1`), which is licensed under the
-  **PolyForm Noncommercial License 1.0.0** and should be installed in a separate
-  virtualenv when needed. The default `--method pilot` backend runs with NumPy
-  alone.
+  **PolyForm Noncommercial License 1.0.0**, so it may be used for noncommercial
+  purposes only. It needs Python 3.12 and pins `numpy<2` and `pandas<2.3`, so
+  install it in a separate virtualenv when needed. The default `--method pilot`
+  backend runs with NumPy alone, and generating instances and writing
+  `features.csv` does not need `instancespace` at all.
 
 REQreate downloads its networks and points of interest from
 [OpenStreetMap](https://www.openstreetmap.org/) at run time; no OpenStreetMap

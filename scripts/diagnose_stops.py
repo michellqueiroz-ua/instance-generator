@@ -40,7 +40,7 @@ print(f"   Columns: {list(zonescsv.columns)}")
 # Check if 'stations' column exists
 if 'stations' not in zonescsv.columns:
     print("   ERROR: 'stations' column not found in zones CSV!")
-    print("   You may need to run 'assing_bus_stops_zones.py' first")
+    print("   You may need to run 'assign_bus_stops_zones.py' first")
     exit(1)
 
 print(f"   'stations' column exists: YES")
@@ -77,7 +77,7 @@ print(f"   - Total stations across all zones: {total_stations_count}")
 if zones_with_stations == 0:
     print("\n   ERROR: NO ZONES HAVE STATIONS ASSIGNED!")
     print("   This is why len(stops) is always 0.")
-    print("   Solution: Run 'assing_bus_stops_zones.py' to assign stations to zones")
+    print("   Solution: Run 'assign_bus_stops_zones.py' to assign stations to zones")
     exit(1)
 
 # Find and load bus stations CSV

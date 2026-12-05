@@ -7,8 +7,8 @@ import shapely
 from shapely.geometry import Polygon
 from shapely.geometry import Point
 from pathlib import Path
-# Runnable as a script from inside this directory (python assing_bus_stops_zones.py) as well as
-# via `python -m REQreate.assing_bus_stops_zones`; put the repository root on sys.path so the
+# Runnable as a script from inside this directory (python assign_bus_stops_zones.py) as well as
+# via `python -m REQreate.assign_bus_stops_zones`; put the repository root on sys.path so the
 # REQreate package resolves either way.
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
