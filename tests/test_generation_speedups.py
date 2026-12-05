@@ -5,6 +5,7 @@ import random
 import tempfile
 import types
 import unittest
+import unittest.mock
 
 import networkx as nx
 import numpy as np
@@ -96,7 +97,11 @@ class FilterBusStationsTests(unittest.TestCase):
         graph.add_edge(1, 2, travel_time=5.0)
         graph.add_edge(2, 1, travel_time=5.0)
         matrix = cdm.LazyDistanceMatrix(graph, 'travel_time', int)
-        network = types.SimpleNamespace(bus_stations=pd.DataFrame({'osmid_drive': [0, 1, 2], 'type': [0, 0, 0]}))
+        # Node 0 last, so the pass-2 pair (label 0 -> label 2) is the unreachable 1 -> 0.
+        stations = pd.DataFrame({'osmid_drive': [1, 2, 0], 'type': [0, 0, 0]})
+        with self.assertRaises(ValueError):
+            old_filter_bus_stations(types.SimpleNamespace(bus_stations=stations.copy()), matrix)
+        network = types.SimpleNamespace(bus_stations=stations.copy())
         with tempfile.TemporaryDirectory() as save_dir:
             os.makedirs(os.path.join(save_dir, 'csv'))
             self.assertEqual(filter_bus_stations(network, matrix, save_dir, 'x'), 0)
@@ -149,19 +154,42 @@ class BoundedLookupTests(unittest.TestCase):
 
     def test_bounded_eta_walk_keeps_the_same_stops(self):
         graph = road_graph(n=120, seed=9)
-        network = Network.__new__(Network)
-        network.G_walk = graph
-        network.shortest_path_walk = cdm.LazyDistanceMatrix(graph, 'length')
+        def network():
+            net = Network.__new__(Network)
+            net.G_walk = graph
+            net.shortest_path_walk = cdm.LazyDistanceMatrix(graph, 'length')
+            return net
+
+        # Separate networks, so the bounded one never has a full row cached and
+        # really runs the capped search.
+        reference, capped = network(), network()
         walk_speed, max_walking = 1.4, 600
         rng = random.Random(4)
         for origin in rng.sample(range(120), 15):
             for stop in range(120):
-                full = network.get_eta_walk(origin, stop, walk_speed)
-                bounded = network.get_eta_walk(origin, stop, walk_speed, max_eta=max_walking)
+                full = reference.get_eta_walk(origin, stop, walk_speed)
+                bounded = capped.get_eta_walk(origin, stop, walk_speed, max_eta=max_walking)
                 if 0 <= full <= max_walking:
                     self.assertEqual(bounded, full)
                 else:
                     self.assertFalse(0 <= bounded <= max_walking)
+        self.assertEqual(len(capped.shortest_path_walk._rows), 0)
+        self.assertGreater(len(capped.shortest_path_walk._bounded_rows), 0)
+
+    def test_bounded_cache_is_capped_in_bytes(self):
+        graph = road_graph(n=120, seed=9)
+        matrix = cdm.LazyDistanceMatrix(graph, 'length')
+        reference = cdm.LazyDistanceMatrix(graph, 'length')
+        one_row = 8 * len(graph)  # a limit this large reaches every node
+        with unittest.mock.patch.object(cdm, 'MAX_BOUNDED_CACHE_BYTES', 3 * one_row):
+            for origin in range(10):
+                self.assertEqual(matrix.get_within(origin, 5, 1e9), reference.get(origin, 5))
+                self.assertLessEqual(matrix._bounded_bytes, 3 * one_row)
+            self.assertEqual(len(matrix._bounded_rows), 3)
+            self.assertEqual(
+                matrix._bounded_bytes,
+                sum(f.nbytes + v.nbytes for f, v in matrix._bounded_rows.values()),
+            )
 
 
 if __name__ == '__main__':

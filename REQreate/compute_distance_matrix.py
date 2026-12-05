@@ -106,8 +106,11 @@ if RAY_AVAILABLE:
 # need several GB per matrix and a generation job is killed by the memory limit.
 MAX_CACHED_ROWS = 5000
 MAX_CACHE_BYTES = 400 * 1024 * 1024
-# Bounded searches (``get_within``) keep only the nodes they reached, so they are small.
+# Bounded searches (``get_within``) keep only the nodes they reached, as two compact arrays
+# (8 bytes per reached node). Usually a few hundred nodes, but a generous limit can reach the
+# whole graph, so the cache is capped in bytes as well as in rows.
 MAX_CACHED_BOUNDED_ROWS = 256
+MAX_BOUNDED_CACHE_BYTES = 200 * 1024 * 1024
 
 _UNREACHABLE_INT = -1
 
@@ -178,6 +181,7 @@ class LazyDistanceMatrix:
         )
         self._rows = OrderedDict()
         self._bounded_rows = OrderedDict()
+        self._bounded_bytes = 0
         self.loc = _Loc(self)
 
     def __contains__(self, node):
@@ -241,22 +245,35 @@ class LazyDistanceMatrix:
             else:
                 search_limit = limit * (1 + 1e-6) + 1e-6
             distances = dijkstra(self.graph, directed=self.directed, indices=index, limit=search_limit)
-            found = np.flatnonzero(np.isfinite(distances))
+            found = np.flatnonzero(np.isfinite(distances)).astype(np.int32)  # sorted
             if self.value_type is int:
                 values = np.trunc(distances[found]).astype(np.int32)
             else:
                 values = distances[found].astype(np.float32)
-            reached = dict(zip(found.tolist(), values.tolist()))
-            self._bounded_rows[key] = reached
-            if len(self._bounded_rows) > MAX_CACHED_BOUNDED_ROWS:
-                self._bounded_rows.popitem(last=False)
+            reached = (found, values)
+            self._cache_bounded(key, reached)
         else:
             self._bounded_rows.move_to_end(key)
 
-        value = reached.get(destination_index)
-        if value is None or value > limit:
+        found, values = reached
+        position = int(np.searchsorted(found, destination_index))
+        if position == len(found) or found[position] != destination_index:
+            return math.nan
+        value = values[position]
+        if value > limit:
             return math.nan
         return int(value) if self.value_type is int else float(value)
+
+    def _cache_bounded(self, key, reached):
+        size = reached[0].nbytes + reached[1].nbytes
+        if size > MAX_BOUNDED_CACHE_BYTES:
+            return
+        self._bounded_rows[key] = reached
+        self._bounded_bytes += size
+        while (len(self._bounded_rows) > MAX_CACHED_BOUNDED_ROWS
+               or self._bounded_bytes > MAX_BOUNDED_CACHE_BYTES):
+            _, (old_found, old_values) = self._bounded_rows.popitem(last=False)
+            self._bounded_bytes -= old_found.nbytes + old_values.nbytes
 
     def values_between(self, origins, destinations, chunk=64):
         """Values of ``get`` for every (origin, destination) pair, as a float64 array.
@@ -294,12 +311,14 @@ class LazyDistanceMatrix:
         state = self.__dict__.copy()
         state["_rows"] = OrderedDict()
         state["_bounded_rows"] = OrderedDict()
+        state["_bounded_bytes"] = 0
         del state["loc"]
         return state
 
     def __setstate__(self, state):
         self.__dict__.update(state)
         self.__dict__.setdefault("_bounded_rows", OrderedDict())
+        self.__dict__.setdefault("_bounded_bytes", 0)
         # A network pickled before the byte cap carries max_rows=5000; apply the cap on load.
         self.max_rows = min(self.max_rows, _byte_capped_rows(len(self.nodes)))
         self.loc = _Loc(self)
