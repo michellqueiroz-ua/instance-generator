@@ -4,7 +4,6 @@ Map visualization utilities for REQreate
 import folium
 from folium import plugins
 import pandas as pd
-import streamlit as st
 
 
 def create_request_map(requests_df, network_graph=None, bus_stations_df=None, hospitals_df=None, show_lines=True):
