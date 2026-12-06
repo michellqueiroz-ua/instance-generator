@@ -182,10 +182,10 @@ class RequestDataTests(unittest.TestCase):
     def test_request_statistics(self):
         df = pd.DataFrame({"pickup_from": [5, 3], "dropoff_to": [9, 12]})
         self.assertEqual(core.request_statistics(df),
-                         [("Total Requests", 2), ("Earliest Pickup", "3s"), ("Latest Dropoff", "12s")])
+                         [("Requests", 2), ("Earliest pickup", "3s"), ("Latest dropoff", "12s")])
         df = pd.DataFrame({"earliest_start": [7], "latest_end": [8]})
         self.assertEqual(core.request_statistics(df),
-                         [("Total Requests", 1), ("Earliest Request", "7s"), ("Latest Request", "8s")])
+                         [("Requests", 1), ("Earliest request", "7s"), ("Latest request", "8s")])
 
 
 class InstanceFolderTests(unittest.TestCase):
@@ -236,7 +236,7 @@ class InstanceFolderTests(unittest.TestCase):
         self.assertEqual(core.list_csv_files(instance / "missing"), [])
         self.assertEqual(core.list_request_files(instance / "csv_format"), ["requests.csv"])
         self.assertEqual(set(core.find_network_files(str(instance / "csv"))),
-                         {"🏥 Hospitals", "🚏 Bus Stations", "📍 Zones"})
+                         {"Hospitals", "Bus stations", "Zones"})
         self.assertEqual(core.find_network_files(str(instance / "missing")), {})
         self.assertEqual(len(core.load_network_csv(str(instance), "stop")), 2)
         self.assertIsNone(core.load_network_csv(str(instance), "school"))

@@ -20,15 +20,19 @@ import urllib.error
 import urllib.request
 
 from . import __version__
+from .webapp.theme import theme_flags
 
 APP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webapp", "app.py")
 
-_PAGE = ('<html><body style="font-family:sans-serif;display:flex;flex-direction:column;'
-         'align-items:center;justify-content:center;height:90vh;color:#333">{}</body></html>')
+_PAGE = ('<html><body style="font-family:\'IBM Plex Sans\',system-ui,sans-serif;display:flex;'
+         'flex-direction:column;align-items:center;justify-content:center;height:90vh;'
+         'margin:0;background:#fafafa;color:#171717">{}</body></html>')
 LOADING_HTML = _PAGE.format(
-    "<h2>Starting REQreate&hellip;</h2><p>This takes a few seconds, longer the first time.</p>")
+    "<h2 style=\"font-weight:500\">Starting REQreate&hellip;</h2>"
+    "<p style=\"color:#525252\">This takes a few seconds, longer the first time.</p>")
 ERROR_HTML = _PAGE.format(
-    "<h2>REQreate could not start</h2><p>{error}</p><p>Details are in {log}</p>")
+    "<h2 style=\"font-weight:500\">REQreate could not start</h2><p>{error}</p>"
+    "<p style=\"color:#525252\">Details are in {log}</p>")
 
 
 def _find_free_port():
@@ -86,6 +90,7 @@ def _run_browser_app(args):
         "streamlit", "run", APP_PATH,
         "--server.port", str(port),
         "--server.address", args.address,
+        *theme_flags(),
     ]
     if getattr(args, "no_browser", False):
         argv += ["--server.headless", "true"]
@@ -116,6 +121,7 @@ def _run_window_app(args):
         args.address,
         "--server.headless",
         "true",
+        *theme_flags(),
     ]
 
     # The server writes to a log file, not a console: the desktop launcher runs without one.

@@ -5,6 +5,13 @@ import folium
 from folium import plugins
 import pandas as pd
 
+# Origins are filled accent dots, destinations open rings: the same route
+# mark as the app's wordmark. Everything else on the map stays neutral.
+ACCENT = "#0f766e"
+INK = "#171717"
+INK_SECONDARY = "#525252"
+NEGATIVE = "#dc2626"
+
 
 def create_request_map(requests_df, network_graph=None, bus_stations_df=None, hospitals_df=None, show_lines=True):
     """
@@ -35,23 +42,22 @@ def create_request_map(requests_df, network_graph=None, bus_stations_df=None, ho
     )
     
     # Add layer control
-    origin_layer = folium.FeatureGroup(name='Origins (Green)')
-    dest_layer = folium.FeatureGroup(name='Destinations (Red)')
-    line_layer = folium.FeatureGroup(name='Request Paths')
+    origin_layer = folium.FeatureGroup(name='Origins')
+    dest_layer = folium.FeatureGroup(name='Destinations')
+    line_layer = folium.FeatureGroup(name='Request paths')
     
     # Add bus stations if provided (using simple CircleMarkers for faster loading)
     if bus_stations_df is not None and len(bus_stations_df) > 0:
-        bus_layer = folium.FeatureGroup(name='Bus Stations', show=True)
+        bus_layer = folium.FeatureGroup(name='Bus stations', show=True)
         for idx, station in bus_stations_df.iterrows():
             folium.Marker(
                 location=[station['lat'], station['lon']],
                 icon=folium.DivIcon(html=f'''
-                    <div style="font-size: 16px; color: blue; text-shadow: 1px 1px 2px white;">
-                        <b>◼</b>
-                    </div>
+                    <div style="width: 8px; height: 8px; background: {INK_SECONDARY};
+                                border: 1.5px solid white; border-radius: 2px;"></div>
                 '''),
                 popup=f"Station {station.get('station_id', idx)}",
-                tooltip="🚌 Bus Station"
+                tooltip="Bus station"
             ).add_to(bus_layer)
         bus_layer.add_to(m)
     
@@ -62,16 +68,15 @@ def create_request_map(requests_df, network_graph=None, bus_stations_df=None, ho
             folium.Marker(
                 location=[hospital['lat'], hospital['lon']],
                 icon=folium.DivIcon(html=f'''
-                    <div style="font-size: 20px; color: red; text-shadow: 1px 1px 2px white;">
-                        <b>✚</b>
-                    </div>
+                    <div style="font: 500 18px/1 sans-serif; color: {NEGATIVE};
+                                text-shadow: 0 0 2px white, 0 0 2px white;">✚</div>
                 '''),
                 popup=folium.Popup(
                     f"<b>{hospital.get('hospital_name', 'Hospital')}</b><br>"
                     f"Type: {hospital.get('amenity_type', 'N/A')}",
                     max_width=200
                 ),
-                tooltip=f"🏥 {hospital.get('hospital_name', 'Hospital')}"
+                tooltip=f"{hospital.get('hospital_name', 'Hospital')}"
             ).add_to(hospital_layer)
         hospital_layer.add_to(m)
     
@@ -80,35 +85,37 @@ def create_request_map(requests_df, network_graph=None, bus_stations_df=None, ho
         # Origin marker (green)
         folium.CircleMarker(
             location=[row['origin_lat'], row['origin_lon']],
-            radius=6,
-            color='darkgreen',
+            radius=5,
+            color='white',
+            weight=1.5,
             fill=True,
-            fillColor='green',
-            fillOpacity=0.7,
+            fillColor=ACCENT,
+            fillOpacity=1,
             popup=folium.Popup(
                 f"<b>Request {idx}</b><br>"
                 f"Origin<br>"
                 f"Time: {row.get('earliest_start', row.get('pickup_from', 'N/A'))}",
                 max_width=200
             ),
-            tooltip=f"Origin - Request {idx}"
+            tooltip=f"Request {idx} origin"
         ).add_to(origin_layer)
         
         # Destination marker (red)
         folium.CircleMarker(
             location=[row['dest_lat'], row['dest_lon']],
-            radius=6,
-            color='darkred',
+            radius=5,
+            color=INK,
+            weight=2,
             fill=True,
-            fillColor='red',
-            fillOpacity=0.7,
+            fillColor='white',
+            fillOpacity=1,
             popup=folium.Popup(
                 f"<b>Request {idx}</b><br>"
                 f"Destination<br>"
                 f"Latest arrival: {row.get('latest_end', row.get('dropoff_to', 'N/A'))}",
                 max_width=200
             ),
-            tooltip=f"Destination - Request {idx}"
+            tooltip=f"Request {idx} destination"
         ).add_to(dest_layer)
         
         # Draw line between origin and destination
@@ -118,9 +125,9 @@ def create_request_map(requests_df, network_graph=None, bus_stations_df=None, ho
                     [row['origin_lat'], row['origin_lon']],
                     [row['dest_lat'], row['dest_lon']]
                 ],
-                color='gray',
-                weight=2,
-                opacity=0.4,
+                color=INK,
+                weight=1.5,
+                opacity=0.25,
                 popup=f"Request {idx}"
             ).add_to(line_layer)
     
@@ -174,6 +181,9 @@ def create_heatmap(requests_df, layer_type='origins'):
              for _, row in requests_df.iterrows()]
         )
     
-    plugins.HeatMap(heat_data, radius=15).add_to(m)
+    # One hue, light to deep, so density reads as more of the same colour.
+    plugins.HeatMap(heat_data, radius=15, gradient={
+        0.2: "#99f6e4", 0.5: "#14b8a6", 0.8: ACCENT, 1.0: "#134e4a",
+    }).add_to(m)
     
     return m

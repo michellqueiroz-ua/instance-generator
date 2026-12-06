@@ -14,13 +14,13 @@ times, see the [web-interface quick start](index.md#quick-start).
 
 ## Usage
 
-### Create New Instance
+### New instance
 
 1. Open **Networks** and download a network by place name or by providing a point and radius. Optionally include public transport fixed lines.
-2. Open **Create New Instance** and select a network that has already been built.
-3. Set vehicle speed and other instance parameters, then click **Generate Instance**.
+2. Open **New instance** and select a network that has already been built.
+3. Set vehicle speed and other instance parameters, then click **Generate instance**.
 4. Open **Queue** to monitor progress; generated files are saved automatically.
-5. Download completed results from **View Existing Instances**.
+5. Download completed results from **Instances**.
 
 Network downloads and instance generation are separate operations. The instance form only lists networks already present in the working directory.
 Networks can also be built from a terminal with `reqreate network "Maastricht, Netherlands"`.
@@ -35,7 +35,7 @@ Networks can also be built from a terminal with `reqreate network "Maastricht, N
 
 ### Queue
 
-**Download network** and **Generate Instance** confirm “Added to the queue
+**Download network** and **Generate instance** confirm “Added to the queue
 (position N)”. Jobs run automatically, oldest first, with only one running at a
 time across browser sessions. Each runs the network or generate CLI in a
 separate Python process in the app's working directory; a failed job does not
@@ -60,7 +60,7 @@ per-job logs in `queue/logs/` and independent generation config snapshots in
 recover the queue. One app process owns the queue; do not run multiple app
 processes against the same working directory.
 
-### View Existing Instances
+### Instances
 
 - Browse all generated instances
 - Preview CSV files

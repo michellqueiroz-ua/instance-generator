@@ -35,16 +35,16 @@ class MapUtilsTests(unittest.TestCase):
         }
         self.assertEqual(
             set(layers),
-            {"Origins (Green)", "Destinations (Red)", "Request Paths", "Bus Stations", "Hospitals"},
+            {"Origins", "Destinations", "Request paths", "Bus stations", "Hospitals"},
         )
         self.assertEqual(
-            sum(isinstance(child, folium.PolyLine) for child in layers["Request Paths"]._children.values()),
+            sum(isinstance(child, folium.PolyLine) for child in layers["Request paths"]._children.values()),
             2,
         )
 
         no_lines = create_request_map(self.requests, show_lines=False)
         self.assertFalse(any(
-            isinstance(child, folium.FeatureGroup) and child.layer_name == "Request Paths"
+            isinstance(child, folium.FeatureGroup) and child.layer_name == "Request paths"
             for child in no_lines._children.values()
         ))
 
