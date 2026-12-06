@@ -44,7 +44,7 @@ def _peak_memory_mb():
         return None
     return round(peak / 1024) if sys.platform != "darwin" else round(peak / 1024 / 1024)
 
-from .dynamism import dynamism
+from .dynamism import dynamism, DynamismTracker
 from .logger_utils import get_logger
 
 _ZONE_BOUNDS = {}
@@ -58,6 +58,22 @@ def _zone_bounds(zonescsv):
         _ZONE_BOUNDS.clear()
         _ZONE_BOUNDS[id(zonescsv)] = cached
     return cached[1]
+
+
+_ZONE_STATIONS = {}
+
+
+def _zone_stations(zonescsv, label):
+    """Station ids of one zone (its 'stations' JSON column), parsed once per zone and DataFrame."""
+    cached = _ZONE_STATIONS.get(id(zonescsv))
+    if cached is None or cached[0] is not zonescsv:
+        cached = (zonescsv, {})
+        _ZONE_STATIONS.clear()
+        _ZONE_STATIONS[id(zonescsv)] = cached
+    stations = cached[1]
+    if label not in stations:
+        stations[label] = json.loads(zonescsv.loc[label]['stations'])
+    return stations[label]
 
 
 MAX_ZONE_DECAY_TRIES = 200
@@ -619,8 +635,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                             for z in all_zones:
 
                                 try:
-                                    stationsz = zonescsv.loc[z]['stations']
-                                    stationsz = json.loads(stationsz)
+                                    stationsz = _zone_stations(zonescsv, z)
                                     #print('stations')
                                     #print(stationsz) 
 
@@ -980,20 +995,26 @@ def _generate_requests(
             for ts in range(len(time_stamps)):
                 time_stamps[ts] = int(time_stamps[ts])
 
-            while (not_reached_dynamism):
+            # The stamps are kept sorted: each pass replaces the ts-th smallest stamp, and the
+            # requests get them in increasing order. (dynamism() used to sort time_stamps in place
+            # on every call, which is what produced this order.) The tracker updates the level
+            # after each replacement from the neighbouring gaps instead of recomputing it from
+            # scratch, which made this loop O(n^2) per pass.
+            if not_reached_dynamism:
+                tracker = DynamismTracker(time_stamps, inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'])
+                while (not_reached_dynamism):
 
-                for ts in range(len(time_stamps)):
+                    for ts in range(len(time_stamps)):
 
-                    dynamismlvl = dynamism(time_stamps, inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'])
-                    dynamismlvl *= 100
-                    dynamismlvl = int(dynamismlvl)
-                    # Removed debug print
-                    if not ((dynamismlvl >= inst.GA.nodes['time_stamp']['dynamism'] - 1) and (dynamismlvl <= inst.GA.nodes['time_stamp']['dynamism'])):
-                        #time_stamps[ts] = int(np.random.randint(low=inst.GA.nodes['time_stamp']['pdf'][0]['loc'], high=(inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc']), size=1))
-                        time_stamps[ts] = int(uniform.rvs(loc=inst.GA.nodes['time_stamp']['pdf'][0]['loc'], scale=inst.GA.nodes['time_stamp']['pdf'][0]['scale'], size=1)[0])
-                    else:
-                        not_reached_dynamism = False
-                        break
+                        dynamismlvl = tracker.rho()
+                        dynamismlvl *= 100
+                        dynamismlvl = int(dynamismlvl)
+                        if not ((dynamismlvl >= inst.GA.nodes['time_stamp']['dynamism'] - 1) and (dynamismlvl <= inst.GA.nodes['time_stamp']['dynamism'])):
+                            tracker.replace(ts, int(uniform.rvs(loc=inst.GA.nodes['time_stamp']['pdf'][0]['loc'], scale=inst.GA.nodes['time_stamp']['pdf'][0]['scale'], size=1)[0]))
+                        else:
+                            not_reached_dynamism = False
+                            break
+                time_stamps = tracker.ts
     
     reaction_times = []
     if 'reaction_time' in inst.GA.nodes: 
@@ -1020,21 +1041,22 @@ def _generate_requests(
                     reaction_times[r] = int(uniform.rvs(loc=inst.GA.nodes['reaction_time']['pdf'][0]['loc'], scale=inst.GA.nodes['reaction_time']['pdf'][0]['scale'], size=1)[0])
         
         
+        # The mean is kept as a running total: every value is a whole number, so the total is
+        # exact and equals sum(reaction_times) at each step, without an O(n) sum (and an unused
+        # variance) per request.
+        total_reaction = sum(reaction_times)
         not_reached_urgency = True
         while(not_reached_urgency):
 
             for r in range(num_requests):
 
-                mean = sum(reaction_times) / len(reaction_times)
-                variance = sum([((x - mean) ** 2) for x in reaction_times]) / len(reaction_times)
-                stdv = variance ** 0.5
-                #print(mean, stdv)
-                #and (int(stdv) == inst.GA.nodes['reaction_time']['pdf'][0]['scale'])
+                mean = total_reaction / len(reaction_times)
                 if (int(mean) <= inst.GA.nodes['reaction_time']['pdf'][0]['loc'] + inst.GA.nodes['reaction_time']['pdf'][0]['loc']*0.01):
                     not_reached_urgency = False
                     break
                 
                 else:
+                    previous_reaction = reaction_times[r]
                     while(True):
                         if (reaction_times[r] > inst.GA.nodes['reaction_time']['pdf'][0]['loc']) or (reaction_times[r] < min_reaction):
                             if inst.GA.nodes['reaction_time']['pdf'][0]['type'] == 'normal':
@@ -1045,6 +1067,7 @@ def _generate_requests(
                         
                         if (reaction_times[r] >= min_reaction) and (reaction_times[r] <= inst.GA.nodes['reaction_time']['pdf'][0]['loc']):
                             break
+                    total_reaction += reaction_times[r] - previous_reaction
 
     if logger:
         logger.info(f"Generating {num_requests} requests...")
