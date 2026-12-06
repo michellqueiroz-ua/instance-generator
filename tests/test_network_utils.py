@@ -34,6 +34,24 @@ class NetworkListingTests(unittest.TestCase):
         self.assertEqual(networks[0]["size_bytes"], len(b"network"))
         self.assertRegex(networks[0]["modified"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
 
+    def test_unreadable_folders_are_skipped(self):
+        # Starting the app in a shared folder such as /tmp must not fail on other users' folders.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "City" / "pickle").mkdir(parents=True)
+            (root / "City" / "pickle" / "City.network.class.pkl").write_bytes(b"network")
+            (root / "private").mkdir()
+            real_is_file = Path.is_file
+
+            def is_file(path):
+                if "private" in path.parts:
+                    raise PermissionError(13, "Permission denied", str(path))
+                return real_is_file(path)
+
+            with patch.object(Path, "is_file", is_file):
+                networks = list_networks(root)
+        self.assertEqual([network["name"] for network in networks], ["City"])
+
 
 class BuildNetworkTests(unittest.TestCase):
     def test_build_network_rejects_path_traversal(self):

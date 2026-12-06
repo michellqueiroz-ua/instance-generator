@@ -6,14 +6,18 @@ def list_networks(working_dir="."):
     """Return built network folders with their modification time and size."""
     networks = []
     for folder in Path(working_dir).iterdir():
-        if not folder.is_dir():
+        # Folders we may not read (such as other users' folders in /tmp) are not networks.
+        try:
+            if not folder.is_dir():
+                continue
+            network_file = folder / "pickle" / f"{folder.name}.network.class.pkl"
+            if not network_file.is_file():
+                continue
+            size_bytes = sum(
+                file.stat().st_size for file in folder.rglob("*") if file.is_file()
+            )
+        except OSError:
             continue
-        network_file = folder / "pickle" / f"{folder.name}.network.class.pkl"
-        if not network_file.is_file():
-            continue
-        size_bytes = sum(
-            file.stat().st_size for file in folder.rglob("*") if file.is_file()
-        )
         networks.append({
             "name": folder.name,
             "modified": datetime.fromtimestamp(

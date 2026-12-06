@@ -67,8 +67,8 @@ jobs:
 
       - name: The desktop app starts
         # Under a virtual display: the window must open and stay open.
-        working-directory: /tmp
         run: |
+          cd "$(mktemp -d)"
           set +e
           timeout 20 xvfb-run -a reqreate app
           status=$?
