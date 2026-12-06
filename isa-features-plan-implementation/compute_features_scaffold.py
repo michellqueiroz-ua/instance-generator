@@ -2,9 +2,11 @@ import math
 import logging
 import heapq
 import ast
+import bisect
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 
 LOGGER = logging.getLogger(__name__)
@@ -524,14 +526,16 @@ def _compute_tw_overlap_ratio(time_windows: List[Tuple[float, float]]) -> float:
     if n < 2:
         return float("nan")
 
-    total_pairs = n * (n - 1) / 2
-    overlap_pairs = 0
-    for i in range(n):
-        start_i, end_i = time_windows[i]
-        for j in range(i + 1, n):
-            start_j, end_j = time_windows[j]
-            if max(start_i, start_j) <= min(end_i, end_j):
-                overlap_pairs += 1
+    # Two windows (start <= end) are disjoint exactly when one ends strictly
+    # before the other starts, so each disjoint pair is counted once by
+    # "end_a < start_b". Counting those with a sorted list of starts is
+    # O(n log n) instead of checking all n^2 pairs.
+    total_pairs = n * (n - 1) // 2
+    sorted_starts = sorted(start for start, _ in time_windows)
+    disjoint_pairs = sum(
+        n - bisect.bisect_right(sorted_starts, end) for _, end in time_windows
+    )
+    overlap_pairs = total_pairs - disjoint_pairs
 
     return overlap_pairs / total_pairs
 
@@ -1612,6 +1616,35 @@ def _compute_spatial_network_features(instance: Dict[str, Any]) -> Dict[str, flo
     }
 
 
+def _nearest_neighbor_distances_km(
+    points_lon_lat: List[Tuple[float, float]]
+) -> List[float]:
+    """Great-circle distance from each point to its nearest other point.
+
+    Points are mapped to 3D unit vectors. Chord length grows with great-circle
+    distance, so a KD-tree query on the vectors finds the same nearest point as
+    a haversine search, in O(n log n) instead of O(n^2). The reported distance
+    is then the haversine distance to that point.
+    """
+    lon_lat = np.asarray(points_lon_lat, dtype=float)
+    lon = np.radians(lon_lat[:, 0])
+    lat = np.radians(lon_lat[:, 1])
+    unit_vectors = np.column_stack(
+        (np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat))
+    )
+
+    # k=2: the closest hit is normally the point itself. With duplicate
+    # coordinates the self hit may come second, so pick whichever is not i.
+    _, neighbor_idx = cKDTree(unit_vectors).query(unit_vectors, k=2)
+    distances_km: List[float] = []
+    for i, (first, second) in enumerate(neighbor_idx):
+        j = int(second) if int(first) == i else int(first)
+        lon_i, lat_i = points_lon_lat[i]
+        lon_j, lat_j = points_lon_lat[j]
+        distances_km.append(_haversine_km(lon_i, lat_i, lon_j, lat_j))
+    return distances_km
+
+
 def _spatial_cluster_coeff(
     origin_points_lon_lat: List[Tuple[float, float]], service_area_km2: float
 ) -> float:
@@ -1628,18 +1661,9 @@ def _spatial_cluster_coeff(
     if n_points < 2 or math.isnan(service_area_km2) or service_area_km2 <= 0.0:
         return float("nan")
 
-    nearest_neighbor_distances_km: List[float] = []
-    for i, (lon_i, lat_i) in enumerate(origin_points_lon_lat):
-        nearest_km = float("inf")
-        for j, (lon_j, lat_j) in enumerate(origin_points_lon_lat):
-            if i == j:
-                continue
-            d_km = _haversine_km(lon_i, lat_i, lon_j, lat_j)
-            if d_km < nearest_km:
-                nearest_km = d_km
-        if nearest_km != float("inf"):
-            nearest_neighbor_distances_km.append(nearest_km)
-
+    nearest_neighbor_distances_km = _nearest_neighbor_distances_km(
+        origin_points_lon_lat
+    )
     observed = safe_mean(nearest_neighbor_distances_km)
     if math.isnan(observed):
         return float("nan")
