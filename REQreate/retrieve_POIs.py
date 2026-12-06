@@ -36,6 +36,7 @@ except ImportError:
 import warnings
 import gc
 from shapely.geometry import Point
+from shapely import STRtree, points
 
 
 def divide_chunks(l, n):
@@ -206,19 +207,18 @@ def plot_pois(network, save_dir_images):
 
 def attribute_density_zones(network, pois):
 
-    network.zones['number_pois'] = 0
-    
-    for idx2, poi in pois.iterrows():
-        #pnt = (poi['lat'], poi['lon'])
-        pnt = Point(poi['lon'], poi['lat'])
-        for idx, zone in network.zones.iterrows():
-
-            zone_polygon = zone['polygon']
-        
-            if zone_polygon.contains(pnt): 
-
-                network.zones.loc[idx, 'number_pois'] = zone['number_pois'] + 1
-                break
+    # Each POI counts once, for the first zone (in table order) whose polygon contains
+    # it. One spatial-index query replaces the loop over every (POI, zone) pair.
+    number_pois = np.zeros(len(network.zones), dtype=np.int64)
+    if len(network.zones) > 0 and len(pois) > 0:
+        tree = STRtree(list(network.zones['polygon']))
+        poi_points = points(pois['lon'].to_numpy(dtype=float), pois['lat'].to_numpy(dtype=float))
+        poi_positions, zone_positions = tree.query(poi_points, predicate='within')
+        first_zone = np.full(len(pois), len(network.zones))
+        np.minimum.at(first_zone, poi_positions, zone_positions)
+        first_zone = first_zone[first_zone < len(network.zones)]
+        number_pois = np.bincount(first_zone, minlength=len(network.zones))
+    network.zones['number_pois'] = number_pois
 
     total_sum = network.zones['number_pois'].sum()
     print('total_sum: ', total_sum)

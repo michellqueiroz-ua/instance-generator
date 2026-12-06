@@ -173,12 +173,10 @@ def plot_bus_stations(network, save_dir_images):
     if not os.path.isdir(stops_folder):
         os.mkdir(stops_folder)
 
-    bus_station_list_nodes = []
-    for index, stop in network.bus_stations.iterrows():
-        bus_station_list_nodes.append(stop['osmid_walk'])
+    stop_nodes_walk = set(network.bus_stations['osmid_walk'])
 
-    nc = ['#000000' if (node in bus_station_list_nodes) else '#000000' for node in network.G_walk.nodes()]
-    ns = [20 if (node in bus_station_list_nodes) else 12 for node in network.G_walk.nodes()]
+    nc = '#000000'
+    ns = [20 if (node in stop_nodes_walk) else 12 for node in network.G_walk.nodes()]
     save_attributed_graph(
         network.G_walk,
         stops_folder+'/pre_existing_stops_walk.png',
@@ -192,12 +190,11 @@ def plot_bus_stations(network, save_dir_images):
         dpi=1440,
     )
 
-    bus_station_list_nodes = []
-    for index, stop in network.bus_stations.iterrows():
-        bus_station_list_nodes.append(stop['osmid_drive'])
+    bus_station_list_nodes = list(network.bus_stations['osmid_drive'])
 
-    nc = ['#000000' if (node in bus_station_list_nodes) else '#000000' for node in network.G_drive.nodes()]
-    ns = [20 if (node in bus_station_list_nodes) else 20 for node in network.G_drive.nodes()]
+    # Every drive node is drawn the same; the stops are marked by the scatter below.
+    nc = '#000000'
+    ns = 20
     fig, ax = ox.plot_graph(
         network.G_drive,
         node_size=ns,

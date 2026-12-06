@@ -10,6 +10,7 @@ from .map_attribution import save_attributed_graph
 def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BBx, BBy):
 
     zones = []
+    zone_names = set()
     zone_id = 0
 
     save_dir_csv = os.path.join(save_dir, 'csv')
@@ -73,7 +74,7 @@ def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BB
                 if str(poi['name']) != 'nan':
                     zone_name = str(poi['name'])
                     
-                    if not any((z.get('name', None) == zone_name) for z in zones):
+                    if zone_name not in zone_names:
                        
                         #future: see what to do with geometries that are not points
                         if poi['geometry'].geom_type == 'Point':
@@ -131,6 +132,7 @@ def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BB
                             zone_id += 1
 
                             zones.append(n)
+                            zone_names.add(zone_name)
                 
             zones = pd.DataFrame(zones)
             zones.to_csv(path_zones_csv_file)

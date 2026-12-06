@@ -16,8 +16,31 @@ import geopy.distance
 import pyproj
 from functools import partial
 from shapely import ops
+from shapely import STRtree, points
 
             
+
+def _stations_in_zones(zones, bus_stations):
+    """For each zone, the index labels of the bus stations inside its polygon.
+
+    Stations keep their table order. One spatial-index query replaces the old loop over
+    every (zone, station) pair.
+    """
+    if len(zones) == 0:
+        return []
+    all_stations = [[] for _ in range(len(zones))]
+    if len(bus_stations) == 0:
+        return all_stations
+    station_points = points(bus_stations['lon'].to_numpy(dtype=float),
+                            bus_stations['lat'].to_numpy(dtype=float))
+    tree = STRtree(station_points)
+    zone_positions, station_positions = tree.query(list(zones['polygon']), predicate='contains')
+    order = np.lexsort((station_positions, zone_positions))
+    labels = bus_stations.index
+    for zone_position, station_position in zip(zone_positions[order], station_positions[order]):
+        all_stations[zone_position].append(labels[station_position])
+    return all_stations
+
 class Network:
 
     def __init__(self, place_name, G_drive, G_walk, polygon, bus_stations):
@@ -169,9 +192,21 @@ class Network:
 
 
     def _get_travel_time_matrix(self, nodes, inst=None, node_list=None):
-        
+        """Drive times in whole seconds between every pair of ``node_list``, -1 where none.
+
+        Same values as calling ``_return_estimated_travel_time_drive`` for each pair. With
+        a lazy drive matrix all the searches run in one ``values_between`` call instead of
+        one Python call per pair.
+        """
         if nodes == "list":
-            travel_time = np.ndarray((len(node_list), len(node_list))) 
+            shortest_path_drive = getattr(self, 'shortest_path_drive', None)
+            if hasattr(shortest_path_drive, 'values_between'):
+                nodes_int = [int(node) for node in node_list]
+                travel_time = shortest_path_drive.values_between(nodes_int, nodes_int)
+                travel_time[np.isnan(travel_time)] = -1
+                return travel_time
+
+            travel_time = np.ndarray((len(node_list), len(node_list)))
 
             for u in range(0, len(node_list)):
                 for v in range(0, len(node_list)):
@@ -431,14 +466,7 @@ class Network:
         
         # Assign bus stations to zones
         print('Assigning bus stations to zones...')
-        all_stations = []
-        for indexz, zone in zones.iterrows():
-            stationslis = []
-            for indexs, station in self.bus_stations.iterrows():
-                pnt = Point(station['lon'], station['lat'])
-                if zone['polygon'].contains(pnt):
-                    stationslis.append(indexs)
-            all_stations.append(stationslis)
+        all_stations = _stations_in_zones(zones, self.bus_stations)
         
         zones['stations'] = all_stations
         
