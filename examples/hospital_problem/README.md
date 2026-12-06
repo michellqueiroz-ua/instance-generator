@@ -61,12 +61,12 @@ The **Patient Transport Problem** is a specialized variant of the Dial-a-Ride Pr
    ```
 
 2. **Or create a new network** (automatically includes hospitals):
-   - Use the web interface: "Create New Instance"
+   - Use the web interface: "New instance"
    - Hospitals are retrieved from OpenStreetMap
 
 ### Web Interface
 
-1. Go to "Create New Instance"
+1. Go to "New instance"
 2. Select **"Patient Transport"** as Problem Type
 3. Configure:
    - Number of requests (patients)

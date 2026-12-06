@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import MagicMock, Mock, patch
 
 from REQreate import cli
+from REQreate.webapp.theme import theme_flags
 
 
 class CliWindowTests(unittest.TestCase):
@@ -168,6 +169,7 @@ class CliWindowTests(unittest.TestCase):
                 "streamlit", "run", cli.APP_PATH,
                 "--server.port", "8501",
                 "--server.address", "localhost",
+                *theme_flags(),
             ]
         )
         mock_exit.assert_called_once_with(0)
@@ -189,6 +191,7 @@ class CliWindowTests(unittest.TestCase):
                 "streamlit", "run", cli.APP_PATH,
                 "--server.port", "9000",
                 "--server.address", "localhost",
+                *theme_flags(),
                 "--server.headless", "true",
             ]
         )

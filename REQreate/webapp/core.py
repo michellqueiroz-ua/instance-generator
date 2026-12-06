@@ -29,11 +29,11 @@ _NOT_INSTANCES = {"REQreate", "cache", "environment", "examples", ".git", "__pyc
 
 # Network data files in an instance's csv folder, by label and file name keywords.
 _NETWORK_FILE_KINDS = [
-    ("🏥 Hospitals", ("hospital",)),
-    ("🏫 Schools", ("school",)),
-    ("🚏 Bus Stations", ("station", "stops")),
-    ("📍 Zones", ("zone",)),
-    ("📌 POIs", ("poi",)),
+    ("Hospitals", ("hospital",)),
+    ("Schools", ("school",)),
+    ("Bus stations", ("station", "stops")),
+    ("Zones", ("zone",)),
+    ("POIs", ("poi",)),
 ]
 
 # Subfolders of an instance listed besides csv_format.
@@ -304,15 +304,15 @@ def load_network_csv(instance_path, keyword):
 
 def request_statistics(requests_df):
     """Summary figures for a requests table, as (label, value) pairs."""
-    stats = [("Total Requests", len(requests_df))]
+    stats = [("Requests", len(requests_df))]
     if "earliest_start" in requests_df.columns:
-        stats.append(("Earliest Request", f"{requests_df['earliest_start'].min()}s"))
+        stats.append(("Earliest request", f"{requests_df['earliest_start'].min()}s"))
     elif "pickup_from" in requests_df.columns:
-        stats.append(("Earliest Pickup", f"{requests_df['pickup_from'].min()}s"))
+        stats.append(("Earliest pickup", f"{requests_df['pickup_from'].min()}s"))
     if "latest_end" in requests_df.columns:
-        stats.append(("Latest Request", f"{requests_df['latest_end'].max()}s"))
+        stats.append(("Latest request", f"{requests_df['latest_end'].max()}s"))
     elif "dropoff_to" in requests_df.columns:
-        stats.append(("Latest Dropoff", f"{requests_df['dropoff_to'].max()}s"))
+        stats.append(("Latest dropoff", f"{requests_df['dropoff_to'].max()}s"))
     return stats
 
 

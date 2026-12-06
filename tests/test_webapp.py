@@ -81,13 +81,13 @@ class WebAppTests(unittest.TestCase):
             return {w.label for kind in kinds for w in getattr(block, kind)}
 
         in_sections = set().union(*(labels(expander) for expander in app.expander))
-        essentials = {"Built Network", "Number of Requests", "Start Time", "End Time", "🚀 Generate Instance"}
+        essentials = {"Network", "Number of requests", "Start time", "End time", "Generate instance"}
         self.assertTrue(essentials <= labels(app), essentials - labels(app))
         self.assertFalse(essentials & in_sections, essentials & in_sections)
-        for extra in ("Output Folder Name", "Replicate Number", "Vehicle Speed (km/h)",
-                      "Walking Speed (km/h)", "Dynamism", "Max Delay (seconds)",
-                      "Request Distribution", "Use Travel Time Matrix",
-                      "Select attributes to include:", "Attribute Name"):
+        for extra in ("Output folder name", "Replicate number", "Vehicle speed (km/h)",
+                      "Walking speed (km/h)", "Dynamism", "Max delay (seconds)",
+                      "Request distribution", "Use travel time matrix",
+                      "Attributes to include", "Attribute name"):
             self.assertIn(extra, in_sections)
 
     def test_instance_generation_requires_a_built_network(self):
@@ -101,7 +101,7 @@ class WebAppTests(unittest.TestCase):
 
         self.assertEqual(len(app.exception), 0)
         self.assertTrue(any("No networks yet" in item.value for item in app.info))
-        self.assertFalse(any(widget.label == "🚀 Generate Instance" for widget in app.button))
+        self.assertFalse(any(widget.label == "Generate instance" for widget in app.button))
 
     def test_network_form_disables_enter_submission(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -128,7 +128,7 @@ class WebAppTests(unittest.TestCase):
                 os.chdir(previous_dir)
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(
-            self.widget(app, "selectbox", "Select Problem Type").options,
+            self.widget(app, "selectbox", "Problem type").options,
             ["DARP", "ODBRP", "Patient Transport"],
         )
 
@@ -143,15 +143,15 @@ class WebAppTests(unittest.TestCase):
 
                 for problem in ("DARP", "ODBRP", "Patient Transport"):
                     with self.subTest(problem=problem):
-                        self.widget(app, "selectbox", "Select Problem Type").set_value(problem).run()
+                        self.widget(app, "selectbox", "Problem type").set_value(problem).run()
                         self.assertEqual(len(app.exception), 0)
                         self.assertEqual(
-                            self.widget(app, "selectbox", "Select Problem Type").value,
+                            self.widget(app, "selectbox", "Problem type").value,
                             problem,
                         )
                         self.assertTrue(
                             set(get_required_attributes(problem)).issubset(
-                                self.widget(app, "multiselect", "Select attributes to include:").value
+                                self.widget(app, "multiselect", "Attributes to include").value
                             )
                         )
             finally:
@@ -165,8 +165,8 @@ class WebAppTests(unittest.TestCase):
                     os.chdir(directory)
                     self.make_network(directory, "Antwerp, Belgium")
                     app = AppTest.from_file(str(APP_PATH)).run()
-                    self.widget(app, "selectbox", "Built Network").set_value("Antwerp, Belgium")
-                    self.widget(app, "button", "🚀 Generate Instance").click().run()
+                    self.widget(app, "selectbox", "Network").set_value("Antwerp, Belgium")
+                    self.widget(app, "button", "Generate instance").click().run()
 
                     self.assertEqual(len(app.exception), 0)
                     config_name = "Antwerp_Belgium_DARP_10req.json"
@@ -193,8 +193,8 @@ class WebAppTests(unittest.TestCase):
                 os.chdir(root)
                 self.make_network(root, "Test City")
                 app = AppTest.from_file(str(APP_PATH)).run()
-                self.widget(app, "text_input", "Output Folder Name").set_value("../../escaped")
-                self.widget(app, "button", "🚀 Generate Instance").click().run()
+                self.widget(app, "text_input", "Output folder name").set_value("../../escaped")
+                self.widget(app, "button", "Generate instance").click().run()
             finally:
                 os.chdir(previous_dir)
 
@@ -215,22 +215,22 @@ class WebAppTests(unittest.TestCase):
                         os.chdir(directory)
                         self.make_network(directory, "Testville, Country")
                         app = AppTest.from_file(str(APP_PATH)).run()
-                        self.widget(app, "selectbox", "Select Problem Type").set_value(problem).run()
+                        self.widget(app, "selectbox", "Problem type").set_value(problem).run()
                         if problem == "Patient Transport":
-                            selected = self.widget(app, "multiselect", "Select attributes to include:")
+                            selected = self.widget(app, "multiselect", "Attributes to include")
                             selected.set_value(selected.value + ["max_ride_time"]).run()
-                        self.widget(app, "selectbox", "Built Network").set_value("Testville, Country")
+                        self.widget(app, "selectbox", "Network").set_value("Testville, Country")
                         self.assertEqual(len(app.exception), 0)
-                        self.widget(app, "text_input", "Output Folder Name").set_value("offline-test")
-                        self.widget(app, "number_input", "Number of Requests").set_value(23)
-                        self.widget(app, "number_input", "Replicate Number").set_value(4)
-                        self.widget(app, "number_input", "Vehicle Speed (km/h)").set_value(35.0)
-                        self.widget(app, "time_input", "Start Time").set_value(time(9, 15))
-                        self.widget(app, "time_input", "End Time").set_value(time(10, 45))
+                        self.widget(app, "text_input", "Output folder name").set_value("offline-test")
+                        self.widget(app, "number_input", "Number of requests").set_value(23)
+                        self.widget(app, "number_input", "Replicate number").set_value(4)
+                        self.widget(app, "number_input", "Vehicle speed (km/h)").set_value(35.0)
+                        self.widget(app, "time_input", "Start time").set_value(time(9, 15))
+                        self.widget(app, "time_input", "End time").set_value(time(10, 45))
                         self.widget(app, "slider", "Dynamism").set_value(0.5)
-                        self.widget(app, "number_input", "Reaction Time / Urgency (seconds)").set_value(180)
-                        self.widget(app, "number_input", "Max Delay (seconds)").set_value(900)
-                        self.widget(app, "button", "🚀 Generate Instance").click().run()
+                        self.widget(app, "number_input", "Reaction time (seconds)").set_value(180)
+                        self.widget(app, "number_input", "Max delay (seconds)").set_value(900)
+                        self.widget(app, "button", "Generate instance").click().run()
 
                         self.assertEqual(len(app.exception), 0)
                         config_name = f"offline-test_{problem}_23req.json"
