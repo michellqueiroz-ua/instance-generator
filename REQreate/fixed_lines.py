@@ -4,6 +4,7 @@ except ImportError:
     # Fallback if google_drive_downloader is not available
     print("Warning: google_drive_downloader not available. Fixed lines features may not work.")
     gdd = None
+import ast
 import math
 import matplotlib.pyplot as plt
 from multiprocessing import cpu_count
@@ -17,6 +18,7 @@ try:
     RAY_AVAILABLE = True
 except ImportError:
     RAY_AVAILABLE = False
+import re
 import requests
 import warnings
 from .map_attribution import save_attributed_graph
@@ -35,10 +37,9 @@ def _retrieve_new_bus_stations(network, node_walk, max_walking, request_walk_spe
     for index in network.bus_stations_ids:
 
         osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
-        if to_node_walk:
-            eta_walk = network.get_eta_walk(osmid_possible_stop, node_walk, request_walk_speed)
-        else:
-            eta_walk = network.get_eta_walk(osmid_possible_stop, node_walk, request_walk_speed)
+        # Walking times are symmetric, so both directions use the same lookup. Walks
+        # longer than max_walking are dropped below, so the search stops there.
+        eta_walk = network.get_eta_walk(osmid_possible_stop, node_walk, request_walk_speed, max_eta=max_walking)
 
         if eta_walk >= 0 and eta_walk <= max_walking:
             stops.append(index)
@@ -84,22 +85,69 @@ def _return_stations_within_radius(network, node_drive, radius):
     return stations covered by fixed lines that are within a given radius
     '''
 
+    # One search from node_drive, stopped at the radius, instead of one full
+    # search per station. Stations it does not reach are farther than the radius.
+    within = nx.single_source_dijkstra_path_length(network.G_drive, node_drive, cutoff=radius, weight='length')
+
     stations = []
 
     for u in network.nodes_covered_fixed_lines:
 
         u_drive = int(network.deconet_network_nodes.loc[int(u), 'osmid_drive'])
-        
+
+        if u_drive in within:
+            stations.append(u)
+
+    return stations
+
+def _subway_line_etas(network):
+
+    '''
+    travel times between every pair of stations of each subway line, keyed by line id,
+    computed once per network and reused by every passenger request
+    '''
+
+    key = (id(network.subway_lines), tuple(network.subway_lines))
+    cache = getattr(network, '_subway_line_etas_cache', None)
+
+    if cache is None or cache[0] != key:
+        etas = {
+            lid: dict(nx.all_pairs_dijkstra_path_length(line['route_graph'], weight='duration_avg'))
+            for lid, line in network.subway_lines.items()
+        }
+        cache = (key, etas)
+        network._subway_line_etas_cache = cache
+
+    return cache[1]
+
+def _station_lookups(network, stations, endpoint_drive, endpoint_walk, request_walk_speed, from_endpoint):
+
+    '''
+    drive distance and walking time between a passenger's origin (from_endpoint) or
+    destination and each station. A station whose lookups fail maps to None, which
+    makes the caller skip it, as the per-pair lookups did before.
+    '''
+
+    lookups = {}
+
+    for s in stations:
         try:
-            dist_ou_drive = nx.dijkstra_path_length(network.G_drive, node_drive, u_drive, weight='length')
+            s_drive = int(network.deconet_network_nodes.loc[int(s), 'osmid_drive'])
+            s_walk = int(network.deconet_network_nodes.loc[int(s), 'osmid_walk'])
 
-            if dist_ou_drive <= radius:
-                stations.append(u)
+            if from_endpoint:
+                dist_drive = network.shortest_path_drive.loc[endpoint_drive, str(s_drive)]
+                eta_walk = network.get_eta_walk(endpoint_walk, s_walk, request_walk_speed)
+            else:
+                dist_drive = network.shortest_path_drive.loc[s_drive, str(endpoint_drive)]
+                eta_walk = network.get_eta_walk(s_walk, endpoint_walk, request_walk_speed)
 
-        except nx.NetworkXNoPath:
-            pass
-        
-    return stations 
+            lookups[s] = (dist_drive, eta_walk)
+
+        except KeyError:
+            lookups[s] = None
+
+    return lookups
 
 def _check_subway_routes_serve_passenger(network, origin_node_walk, destination_node_walk, origin_node_drive, destination_node_drive, max_walking, request_walk_speed):
     
@@ -123,7 +171,13 @@ def _check_subway_routes_serve_passenger(network, origin_node_walk, destination_
     stations_destination = _return_stations_within_radius(network, destination_node_drive, radius)
 
     if (stations_origin) and (stations_destination):
+
+        line_etas = _subway_line_etas(network)
+        origin_lookups = _station_lookups(network, stations_origin, origin_node_drive, origin_node_walk, request_walk_speed, from_endpoint=True)
+        destination_lookups = _station_lookups(network, stations_destination, destination_node_drive, destination_node_walk, request_walk_speed, from_endpoint=False)
+
         for lid in network.subway_lines:
+            etas = line_etas[lid]
             #u,v are part of the subset of stations
             d = {
                 'u': np.nan,
@@ -139,94 +193,83 @@ def _check_subway_routes_serve_passenger(network, origin_node_walk, destination_
                 for v in stations_destination:
 
                     if u != v:
-                    
-                        try:
 
-                            eta = nx.dijkstra_path_length(network.subway_lines[lid]['route_graph'], u, v, weight='duration_avg')
+                        #travel time on this line from u to v (no entry: no path, or u/v not on the line)
+                        eta = etas.get(u, {}).get(v)
+                        if eta is None:
+                            continue
 
-                            u_drive = int(network.deconet_network_nodes.loc[int(u), 'osmid_drive'])
-                            v_drive = int(network.deconet_network_nodes.loc[int(v), 'osmid_drive'])
+                        if origin_lookups[u] is None or destination_lookups[v] is None:
+                            continue
 
-                            u_walk = int(network.deconet_network_nodes.loc[int(u), 'osmid_walk'])
-                            v_walk = int(network.deconet_network_nodes.loc[int(v), 'osmid_walk'])
+                        #distance from origin to node u, walking time from origin to u
+                        dist_ou_drive, eta_ou_walk = origin_lookups[u]
+                        #distance from v to destination, walking time from v to destination
+                        dist_vd_drive, eta_vd_walk = destination_lookups[v]
+
+                        if not math.isnan(dist_vd_drive):
                             
-                            #distance from origin to node u and 
-                            dist_ou_drive = network.shortest_path_drive.loc[origin_node_drive, str(u_drive)]
-                            #distance from v to destination
-                            dist_vd_drive = network.shortest_path_drive.loc[v_drive, str(destination_node_drive)]
-                            
-                            eta_ou_walk = network.get_eta_walk(origin_node_walk, u_walk, request_walk_speed)
-                            eta_vd_walk = network.get_eta_walk(v_walk, destination_node_walk, request_walk_speed)
+                            #check if (u,v) gets the passenger closer to the destination
+                            if (dist_vd_drive >= 0) and (dist_vd_drive < d['dist_vd_drive']):
 
-                            
-                            if not math.isnan(dist_vd_drive):
+                                d['u'] = u
+                                d['v'] = v
+                                d['eta'] = eta
+                                if not math.isnan(dist_ou_drive):
+                                    d['dist_ou_drive'] = dist_ou_drive
+                                d['dist_vd_drive'] = dist_vd_drive
+
+                                #FIXED LINE ONLY
+                                if (eta_ou_walk <= max_walking) and (eta_vd_walk <= max_walking):
+                                    d['option'] = 1
+                                    d['walking_time_u'] = eta_ou_walk
+                                    d['walking_time_v'] = eta_vd_walk
+
+                                # ON DEMAND + FIXED LINE
+                                if (eta_ou_walk > max_walking) and (eta_vd_walk <= max_walking):
+                                    d['option'] = 2
+                                    d['walking_time_v'] = eta_vd_walk
+
+                                # FIXED LINE + ON DEMAND
+                                if (eta_ou_walk <= max_walking) and (eta_vd_walk > max_walking):
+                                    d['option'] = 3
+                                    d['walking_time_u'] = eta_ou_walk
+                                   
+                                # ON DEMAND + FIXED LINE + ON DEMAND
+                                if (eta_ou_walk > max_walking) and (eta_vd_walk > max_walking):
+                                    d['option'] = 4
                                 
-                                #check if (u,v) gets the passenger closer to the destination
-                                if (dist_vd_drive >= 0) and (dist_vd_drive < d['dist_vd_drive']):
 
-                                    d['u'] = u
-                                    d['v'] = v
-                                    d['eta'] = eta
-                                    if not math.isnan(dist_ou_drive):
+                            else:
+                                #otherwise, check if distance from origin point to station is smaller than before
+                                if not math.isnan(dist_ou_drive):
+                                    if (dist_vd_drive == d['dist_vd_drive']) and (dist_ou_drive < d['dist_ou_drive']):
+
+                                        d['u'] = u
+                                        d['v'] = v
+                                        d['eta'] = eta    
                                         d['dist_ou_drive'] = dist_ou_drive
-                                    d['dist_vd_drive'] = dist_vd_drive
+                                        d['dist_vd_drive'] = dist_vd_drive
 
-                                    #FIXED LINE ONLY
-                                    if (eta_ou_walk <= max_walking) and (eta_vd_walk <= max_walking):
-                                        d['option'] = 1
-                                        d['walking_time_u'] = eta_ou_walk
-                                        d['walking_time_v'] = eta_vd_walk
+                                        #FIXED LINE ONLY
+                                        if (eta_ou_walk <= max_walking) and (eta_vd_walk <= max_walking):
+                                            d['option'] = 1
+                                            d['walking_time_u'] = eta_ou_walk
+                                            d['walking_time_v'] = eta_vd_walk
 
-                                    # ON DEMAND + FIXED LINE
-                                    if (eta_ou_walk > max_walking) and (eta_vd_walk <= max_walking):
-                                        d['option'] = 2
-                                        d['walking_time_v'] = eta_vd_walk
+                                        # ON DEMAND + FIXED LINE
+                                        if (eta_ou_walk > max_walking) and (eta_vd_walk <= max_walking):
+                                            d['option'] = 2
+                                            d['walking_time_v'] = eta_vd_walk
 
-                                    # FIXED LINE + ON DEMAND
-                                    if (eta_ou_walk <= max_walking) and (eta_vd_walk > max_walking):
-                                        d['option'] = 3
-                                        d['walking_time_u'] = eta_ou_walk
-                                       
-                                    # ON DEMAND + FIXED LINE + ON DEMAND
-                                    if (eta_ou_walk > max_walking) and (eta_vd_walk > max_walking):
-                                        d['option'] = 4
-                                    
-
-                                else:
-                                    #otherwise, check if distance from origin point to station is smaller than before
-                                    if not math.isnan(dist_ou_drive):
-                                        if (dist_vd_drive == d['dist_vd_drive']) and (dist_ou_drive < d['dist_ou_drive']):
-
-                                            d['u'] = u
-                                            d['v'] = v
-                                            d['eta'] = eta    
-                                            d['dist_ou_drive'] = dist_ou_drive
-                                            d['dist_vd_drive'] = dist_vd_drive
-
-                                            #FIXED LINE ONLY
-                                            if (eta_ou_walk <= max_walking) and (eta_vd_walk <= max_walking):
-                                                d['option'] = 1
-                                                d['walking_time_u'] = eta_ou_walk
-                                                d['walking_time_v'] = eta_vd_walk
-
-                                            # ON DEMAND + FIXED LINE
-                                            if (eta_ou_walk > max_walking) and (eta_vd_walk <= max_walking):
-                                                d['option'] = 2
-                                                d['walking_time_v'] = eta_vd_walk
-
-                                            # FIXED LINE + ON DEMAND
-                                            if (eta_ou_walk <= max_walking) and (eta_vd_walk > max_walking):
-                                                d['option'] = 3
-                                                d['walking_time_u'] = eta_ou_walk
-                                                
-                                            # ON DEMAND + FIXED LINE + ON DEMAND
-                                            if (eta_ou_walk > max_walking) and (eta_vd_walk > max_walking):
-                                                d['option'] = 4
-                                                
-
-                        except (nx.NetworkXNoPath, KeyError, nx.NodeNotFound):
-
-                            pass
+                                        # FIXED LINE + ON DEMAND
+                                        if (eta_ou_walk <= max_walking) and (eta_vd_walk > max_walking):
+                                            d['option'] = 3
+                                            d['walking_time_u'] = eta_ou_walk
+                                            
+                                        # ON DEMAND + FIXED LINE + ON DEMAND
+                                        if (eta_ou_walk > max_walking) and (eta_vd_walk > max_walking):
+                                            d['option'] = 4
 
             if not math.isnan(d['u']):
 
@@ -260,73 +303,6 @@ def _check_subway_routes_serve_passenger(network, origin_node_walk, destination_
     
     return subway_routes
 
-def find_shortest_path_fl_impl(u, v, fixed_lines):
-    #u = int(nodeu['stop_I'])
-    #v = int(nodev['stop_I'])
-    
-    shortest_fixed_line_route = [-1, math.inf]
-
-    for route_id in fixed_lines:
-        
-        #if (u in fixed_lines[route_id]['route_graph'].nodes()) and (v in fixed_lines[route_id]['route_graph'].nodes()):
-        try:
-            #calculate shortest path using fixed line of id "route_id" between nodes u and v
-            shortest_travel_time = nx.dijkstra_path_length(fixed_lines[route_id]['route_graph'], u, v, weight='duration_avg')
-            #print("travel time", shortest_travel_time)
-            if shortest_travel_time < shortest_fixed_line_route[1]:
-                shortest_fixed_line_route[0] = route_id
-                shortest_fixed_line_route[1] = shortest_travel_time
-            
-        except (nx.NetworkXNoPath, KeyError, nx.NodeNotFound):
-            #print("no path")
-            pass
-
-    return shortest_fixed_line_route
-
-def get_all_shortest_paths_fix_lines(fixed_lines, network_nodes):
-    
-    if RAY_AVAILABLE:
-        ray.shutdown()
-        ray.init(num_cpus=8, object_store_memory=14000000000)
-
-    print('shortest route fixed lines')
-    shortest_path_line = []
-    graph_nodes = []
-
-    for route_id in fixed_lines:
-        #graph_nodes = fixed_lines[route_id]['route_graph'].nodes()
-        for node in fixed_lines[route_id]['route_graph'].nodes():
-            if node not in graph_nodes:
-                graph_nodes.append(node)
-
-    #print(graph_nodes)
-
-
-    fixed_lines_id = ray.put(fixed_lines)
-
-    for u in graph_nodes:
-        #u = int(nodeu['stop_I'])
-        all_shortest_fixed_line_route = ray.get([find_shortest_path_fl.remote(u, v, fixed_lines_id) for v in graph_nodes]) 
-
-        j=0
-        #u = int(nodeu['stop_I'])
-        #print('current node', u)
-        for v in graph_nodes:
-            #v = int(nodev['stop_I'])
-            
-            if all_shortest_fixed_line_route[j][0] != -1:
-                row = {}
-                #network IDs
-                row['origin_Id'] = u
-                row['destination_Id'] = v
-                row['line_id'] = all_shortest_fixed_line_route[j][0]
-                row['eta'] = all_shortest_fixed_line_route[j][1]
-
-                shortest_path_line.append(row)
-                j+=1
-
-    return shortest_path_line
-
 def get_nodes_osm_impl(G_walk, G_drive, lat, lon):
 
     node_point = (lat, lon)
@@ -344,7 +320,17 @@ def get_nodes_osm_impl(G_walk, G_drive, lat, lon):
 
 def remove_duplicate_lines(network):
 
-    exclude_line = []
+    exclude_line = set()
+
+    # Each line's path from its first to its last station, computed once per line
+    # (on first use) instead of once per pair of lines.
+    line_paths = {}
+
+    def line_path(lid):
+        if lid not in line_paths:
+            line = network.subway_lines[lid]
+            line_paths[lid] = nx.dijkstra_path(line['route_graph'], line['begin_route'], line['end_route'], weight='duration_avg')
+        return line_paths[lid]
 
     for id1 in network.subway_lines:
         print(id1)
@@ -352,27 +338,22 @@ def remove_duplicate_lines(network):
 
             if (id1 != id2) and (id1 > id2):
 
-                nodes_path1 = nx.dijkstra_path(network.subway_lines[id1]['route_graph'], network.subway_lines[id1]['begin_route'], network.subway_lines[id1]['end_route'], weight='duration_avg')
-                nodes_path2 = nx.dijkstra_path(network.subway_lines[id2]['route_graph'], network.subway_lines[id2]['begin_route'], network.subway_lines[id2]['end_route'], weight='duration_avg')
-
-                nodes_path2.reverse()
+                nodes_path1 = line_path(id1)
+                nodes_path2 = line_path(id2)[::-1]
 
                 if nodes_path1 == nodes_path2:
                     #lines are the same, its just the reverse. so one can be excluded
-                    if id2 not in exclude_line:
-                        exclude_line.append(id2)
+                    exclude_line.add(id2)
 
                 if (len(nodes_path2) < len(nodes_path1)):
 
-                    if(set(nodes_path2).issubset(set(nodes_path1))):
-                        if id2 not in exclude_line:
-                            exclude_line.append(id2)
+                    if(set(nodes_path2).issubset(nodes_path1)):
+                        exclude_line.add(id2)
 
                 elif (len(nodes_path1) < len(nodes_path2)):
 
-                    if(set(nodes_path1).issubset(set(nodes_path2))):
-                        if id1 not in exclude_line:
-                            exclude_line.append(id1)
+                    if(set(nodes_path1).issubset(nodes_path2)):
+                        exclude_line.add(id1)
 
     for idex in exclude_line:
         #print(idex)
@@ -432,7 +413,7 @@ def break_lines_in_pieces(network):
             if (id1 != id2) and (id1 > id2):
 
                 nodes1 = list(network.subway_lines[id1]['route_graph'].nodes)
-                nodes2 = list(network.subway_lines[id2]['route_graph'].nodes)
+                nodes2 = set(network.subway_lines[id2]['route_graph'].nodes)
 
                 for n in nodes1:
 
@@ -589,7 +570,8 @@ def get_fixed_lines_deconet(network, folder_path, save_dir, output_folder_base, 
     warnings.filterwarnings(action="ignore")
 
     #num_of_cpu = cpu_count()
-    nodes_covered_fixed_lines = []
+    # dict used as an ordered set: fast membership checks, first-seen order kept
+    nodes_covered_fixed_lines = {}
     if RAY_AVAILABLE:
         ray.shutdown()
         ray.init(num_cpus=8, object_store_memory=14000000000)
@@ -656,17 +638,16 @@ def get_fixed_lines_deconet(network, folder_path, save_dir, output_folder_base, 
                     if int(row['to_stop_I']) not in dict_subway_lines[route_id]['route_graph'].nodes():
                         dict_subway_lines[route_id]['route_graph'].add_node(row['to_stop_I'])
 
-                    if int(row['from_stop_I']) not in nodes_covered_fixed_lines:
-                        nodes_covered_fixed_lines.append(int(row['from_stop_I']))
-
-                    if int(row['to_stop_I']) not in nodes_covered_fixed_lines:
-                        nodes_covered_fixed_lines.append(int(row['to_stop_I']))
+                    nodes_covered_fixed_lines.setdefault(int(row['from_stop_I']))
+                    nodes_covered_fixed_lines.setdefault(int(row['to_stop_I']))
 
                     dict_subway_lines[route_id]['route_graph'].add_edge(row['from_stop_I'], row['to_stop_I'], duration_avg=float(row['duration_avg']))
 
         
         #print("HEEEERE")
         #print(len(nodes_covered_fixed_lines))
+
+        nodes_covered_fixed_lines = list(nodes_covered_fixed_lines)
 
         deconet_network_nodes.set_index('stop_I', inplace=True)
         
@@ -716,6 +697,19 @@ def get_fixed_lines_deconet(network, folder_path, save_dir, output_folder_base, 
         if os.path.isfile(bus_lines_filename):
             bus_lines = pd.read_csv(bus_lines_filename, delimiter=";")
 
+def _osm_node_set(osm_nodes):
+
+    '''
+    OSM node ids of a line as a set of ints. osm_nodes is a list when the lines were
+    just built, and its text form ("[1, 2]") after a reload from the .pt.lines.csv file.
+    '''
+
+    if isinstance(osm_nodes, str):
+        # numpy 2 writes ids as "np.int64(1)"; drop the wrapper before parsing
+        osm_nodes = ast.literal_eval(re.sub(r'np\.u?int\d+\((-?\d+)\)', r'\1', osm_nodes))
+
+    return {int(node) for node in osm_nodes}
+
 def plot_pt_fixed_lines(G, pt_fixed_lines, save_dir):
 
     save_dir_images = os.path.join(save_dir, 'images')
@@ -727,8 +721,9 @@ def plot_pt_fixed_lines(G, pt_fixed_lines, save_dir):
     for index, lines in pt_fixed_lines.iterrows():
         #bus_stop_list_nodes.append(stop['osmid_walk'])
 
-        nc = ['r' if (str(node) in lines['osm_nodes']) else '#336699' for node in G.nodes()]
-        ns = [12 if (str(node) in lines['osm_nodes']) else 6 for node in G.nodes()]
+        line_nodes = _osm_node_set(lines['osm_nodes'])
+        nc = ['r' if (node in line_nodes) else '#336699' for node in G.nodes()]
+        ns = [12 if (node in line_nodes) else 6 for node in G.nodes()]
         save_attributed_graph(
             G,
             pt_lines_folder+'/'+str(index)+'_'+str(lines['name'])+'.pt_fixed_lines.png',
@@ -873,6 +868,9 @@ def plot_fixed_lines(network, save_dir):
         fl_stations_walk.append(fl_station_walk)
         fl_stations_drive.append(fl_station_drive)
 
+    fl_stations_walk = set(fl_stations_walk)
+    fl_stations_drive = set(fl_stations_drive)
+
     stops_folder = os.path.join(save_dir_images, 'fixed_lines')
     nc = ['r' if (node in fl_stations_drive) else '#336699' for node in network.G_drive.nodes()]
     ns = [12 if (node in fl_stations_drive) else 6 for node in network.G_drive.nodes()]
@@ -897,9 +895,7 @@ def plot_fixed_lines(network, save_dir):
 
 # Create ray-decorated versions if ray is available
 if RAY_AVAILABLE:
-    find_shortest_path_fl = ray.remote(find_shortest_path_fl_impl)
     get_nodes_osm = ray.remote(get_nodes_osm_impl)
 else:
     # Non-ray versions for sequential execution
-    find_shortest_path_fl = find_shortest_path_fl_impl
     get_nodes_osm = get_nodes_osm_impl
