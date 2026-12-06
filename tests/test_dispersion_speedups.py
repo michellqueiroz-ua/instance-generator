@@ -100,22 +100,49 @@ class DynamismTest(unittest.TestCase):
         dyn.dynamism(ts, 0, 100)
         self.assertEqual(ts, [30, 10, 20, 10])
 
-    def test_tracker_matches_full_recompute_after_each_replacement(self):
-        rng = random.Random(5)
-        for n in (2, 3, 7, 60, 400):
-            ts = [rng.randint(0, 3600) for _ in range(n)]
-            if n > 7:
-                ts = [rng.choice(ts[:n//6]) + rng.randint(0, 20) for _ in range(n)]
-            tracker = dyn.DynamismTracker(ts, 0, 3600)
-            ref = sorted(ts)
-            for _ in range(4*n):
-                self.assertEqual(tracker.rho(), old_rho(list(ref), 0, 3600))
-                self.assertEqual(tracker.ts, ref)
-                i = rng.randrange(n)
-                value = rng.choice([rng.randint(0, 3600), ref[rng.randrange(n)], ref[0] - 1, ref[-1] + 1])
-                ref[i] = value
-                ref.sort()
-                tracker.replace(i, value)
+    def fit(self, n, target, seed=0, ed=25200, ld=28800):
+        rng = random.Random(seed)
+        draws = []
+
+        def draw(size):
+            draws.append(size)
+            return [rng.uniform(ed, ld) for _ in range(size)]
+
+        stamps, reached = dyn.fit_dynamism(n, ed, ld, target, draw)
+        self.assertEqual(len(stamps), n)
+        self.assertEqual(stamps, sorted(stamps))
+        self.assertTrue(all(ed <= s < ld for s in stamps))
+        self.assertTrue(all(isinstance(s, int) for s in stamps))
+        if n > 1:
+            self.assertEqual(reached, int(dyn.dynamism(stamps, ed, ld)*100))
+        return stamps, reached, draws
+
+    def test_fit_reaches_every_target_from_1_to_100(self):
+        # The old sweep never ended for targets below the ~45% that uniform draws settle at.
+        # With 1000 requests in an hour, whole-second stamps top out at 93%; targets above that
+        # get the evenly spaced stamps.
+        for n in (2, 3, 5, 20, 100, 1000):
+            top = int(dyn.dynamism([int(25200 + i*3600/n) for i in range(n)], 25200, 28800)*100)
+            for target in range(1, 101):
+                _, reached, _ = self.fit(n, target, seed=n*1000 + target)
+                expected = (top, top) if target > top else (target - 1, target)
+                self.assertTrue(expected[0] <= reached <= expected[1], (n, target, reached))
+
+    def test_fit_100_keeps_the_evenly_spaced_stamps_and_draws_nothing(self):
+        stamps, reached, draws = self.fit(20, 100)
+        self.assertEqual(stamps, [25200 + 180*i for i in range(20)])
+        self.assertEqual(reached, 100)
+        self.assertEqual(draws, [])
+
+    def test_fit_returns_the_closest_level_when_the_target_is_out_of_reach(self):
+        # 5000 whole-second stamps in one hour cannot be spread evenly: about 71% is the most.
+        stamps, reached, _ = self.fit(5000, 90)
+        self.assertLess(reached, 89)
+        self.assertEqual(stamps, [int(x) for x in [25200 + i*0.72 for i in range(5000)]])
+
+    def test_fit_single_request(self):
+        stamps, reached, _ = self.fit(1, 40)
+        self.assertEqual((stamps, reached), ([25200], 40))
 
 
 class GeographicDispersionTest(unittest.TestCase):

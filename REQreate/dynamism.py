@@ -6,7 +6,7 @@ import pickle
 
 from pathlib import Path
 
-import bisect
+import numpy as np
 
 
 def _rho(sorted_ts, Te):
@@ -69,113 +69,70 @@ def dynamism2(inst1, ed, ld):
     return _rho(sorted_ts, Te)
 
 
-class DynamismTracker:
+def fit_dynamism(num_requests, ed, ld, target, draw):
     """
-    Degree of dynamism of a sorted list of time stamps that changes one stamp at a time.
+    Time stamps in [ed, ld) whose degree of dynamism, in whole percent, lies in [target - 1, target].
 
-    Gives the same value as dynamism() bit for bit. replace(i, value) swaps the i-th smallest
-    stamp for value and only recomputes the gaps next to the removed and the inserted stamp,
-    then follows the SIGMA recurrence forward until it meets the stored values again, which
-    happens at the latest at the next gap of at least theta, where SIGMA resets to 0. A full
-    dynamism() call costs O(n) Python steps, which made the dynamism sweep in
-    passenger_requests.py O(n^2) per pass.
+    Returns (sorted list of whole-second stamps, reached level in whole percent). draw(size) gives
+    `size` uniform stamps in [ed, ld).
+
+    The stamps move along one path, with a parameter t from 0 to 2:
+      t = 0      all stamps at ed (dynamism near 0, as with a target of 0)
+      0 < t < 1  a uniform sample u pulled towards ed: ed + t*(u - ed)
+      t = 1      the uniform sample u (dynamism around 45% for uniform draws)
+      1 < t < 2  u blended with evenly spaced stamps
+      t = 2      evenly spaced stamps (dynamism 100%)
+    A bisection on t finds the target in at most 60 dynamism() calls of O(n log n) each, with
+    no open-ended loop. The earlier search replaced one stamp at a time by a uniform draw until
+    the level fell in the window. Uniform draws settle around 45%, so lower targets were never
+    reached and the loop never ended.
+
+    A level the path cannot reach (whole-second stamps cannot be spread evenly when there are
+    more requests than seconds, for example) gives the closest stamps found. The caller checks
+    the returned level.
     """
+    n = int(num_requests)
+    even = np.linspace(ed, ld, n, endpoint=False)
+    if n < 2:
+        # Dynamism needs at least one gap between stamps; one request is taken as on target.
+        return [int(x) for x in even], target
 
-    def __init__(self, time_stamps, ed, ld):
-        self.ts = sorted(time_stamps)
-        self.Te = abs(ld - ed)
-        self.theta = self.Te/len(self.ts)
-        n = len(self.ts)
-        self.DELTA = [float(abs(self.ts[k+1] - self.ts[k])) for k in range(n-1)]
-        self.SIGMA = [float('nan')]*(n-1)
-        self.NEGSIGMA = [float('nan')]*(n-1)
-        if n > 1:
-            self._sweep(0, set())
+    def inside(lvl):
+        return target - 1 <= lvl <= target
 
-    def rho(self):
-        return 1 - (sum(self.SIGMA)/sum(self.NEGSIGMA))
+    # Evenly spaced stamps need no draws, so a target of 100 uses no random numbers, as before.
+    even_stamps = [int(x) for x in even]
+    top = int(dynamism(even_stamps, ed, ld)*100)
+    if inside(top) or target >= top:
+        return even_stamps, top
 
-    def _gap(self, k):
-        return float(abs(self.ts[k+1] - self.ts[k]))
+    u = np.sort(np.asarray(draw(n), dtype=float))
 
-    def _sweep(self, start, dirty):
-        # Same recurrence as _rho. Stops once a value it computes, past the start and past
-        # any changed gap, equals the stored one: everything after it is then unchanged.
-        theta = self.theta
-        DELTA, SIGMA, NEGSIGMA = self.DELTA, self.SIGMA, self.NEGSIGMA
-        for k in range(start, len(DELTA)):
-            d = DELTA[k]
-            if k == 0:
-                s = theta - d if d < theta else 0
-                ns = theta
-            elif d < theta:
-                prev = SIGMA[k-1]
-                s = theta - d + prev*((theta - d)/theta)
-                ns = theta + prev*((theta - d)/theta)
-            else:
-                s = 0
-                ns = theta
-            if k != start and k not in dirty and s == SIGMA[k] and ns == NEGSIGMA[k] and type(s) is type(SIGMA[k]):
-                return k
-            SIGMA[k] = s
-            NEGSIGMA[k] = ns
-        return len(DELTA)
+    def stamps(t):
+        s = ed + t*(u - ed) if t <= 1 else (2 - t)*u + (t - 1)*even
+        return [int(x) for x in s]
 
-    def replace(self, i, value):
-        """Replace the i-th smallest time stamp by value."""
-        ts, DELTA, SIGMA, NEGSIGMA = self.ts, self.DELTA, self.SIGMA, self.NEGSIGMA
-        n = len(ts)
-        if n == 1:
-            ts[0] = value
-            return
-        nan = float('nan')
-        dirty = set()
+    def level(t):
+        return int(dynamism(stamps(t), ed, ld)*100)
 
-        # remove ts[i]
-        ts.pop(i)
-        if i == 0:
-            del DELTA[0], SIGMA[0], NEGSIGMA[0]
-            dirty.add(0)
-        elif i == n-1:
-            del DELTA[-1], SIGMA[-1], NEGSIGMA[-1]
+    lo, hi = 0.0, 2.0
+    bottom = level(lo)
+    if inside(bottom) or target <= bottom:
+        return stamps(lo), bottom
+
+    best_t, best_lvl = hi, top
+    for _ in range(60):
+        mid = (lo + hi)/2
+        lvl = level(mid)
+        if abs(lvl - target) < abs(best_lvl - target):
+            best_t, best_lvl = mid, lvl
+        if inside(lvl):
+            return stamps(mid), lvl
+        if lvl > target:
+            hi = mid
         else:
-            del DELTA[i], SIGMA[i], NEGSIGMA[i]
-            DELTA[i-1] = self._gap(i-1)
-            dirty.add(i-1)
-
-        # insert value, after equal stamps, as a stable sort of the edited list would
-        j = bisect.bisect_right(ts, value)
-        ts.insert(j, value)
-        if n == 2:
-            DELTA.insert(0, self._gap(0))
-            SIGMA.insert(0, nan)
-            NEGSIGMA.insert(0, nan)
-            self._sweep(0, set())
-            return
-        dirty = {d+1 if d >= j else d for d in dirty}
-        if j == 0:
-            DELTA.insert(0, self._gap(0))
-            SIGMA.insert(0, nan)
-            NEGSIGMA.insert(0, nan)
-            dirty.update((0, 1))
-        elif j == n-1:
-            DELTA.append(self._gap(j-1))
-            SIGMA.append(nan)
-            NEGSIGMA.append(nan)
-            dirty.add(j-1)
-        else:
-            DELTA[j-1] = self._gap(j-1)
-            DELTA.insert(j, self._gap(j))
-            SIGMA.insert(j, nan)
-            NEGSIGMA.insert(j, nan)
-            dirty.update((j-1, j))
-
-        reached = -1
-        for d in sorted(dirty):
-            if d >= len(DELTA) or d < reached:
-                continue
-            reached = self._sweep(d, dirty)
-
+            lo = mid
+    return stamps(best_t), best_lvl
 
 '''
 if __name__ == '__main__':

@@ -44,7 +44,7 @@ def _peak_memory_mb():
         return None
     return round(peak / 1024) if sys.platform != "darwin" else round(peak / 1024 / 1024)
 
-from .dynamism import dynamism, DynamismTracker
+from .dynamism import dynamism, fit_dynamism
 from .logger_utils import get_logger
 
 _ZONE_BOUNDS = {}
@@ -975,46 +975,30 @@ def _generate_requests(
     if 'time_stamp' in inst.GA.nodes:
         if 'dynamism' in inst.GA.nodes['time_stamp']:
 
-            #starts from 100% and iteratevely decreases so it reaches the desired level
-            #time_stamps = list(range(inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc']))
-            time_stamps = list(np.linspace(inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'], num_requests, endpoint=False))
-            dynamismlvl = dynamism(time_stamps, inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'])
-            if (dynamismlvl < inst.GA.nodes['time_stamp']['dynamism']):
-                not_reached_dynamism = False
-            else:
-                not_reached_dynamism = True
+            ed_ts = inst.GA.nodes['time_stamp']['pdf'][0]['loc']
+            ld_ts = inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + ed_ts
+            target_dynamism = inst.GA.nodes['time_stamp']['dynamism']
 
-            if inst.GA.nodes['time_stamp']['dynamism'] == 0:
-                for ts in range(len(time_stamps)):
-                    time_stamps[ts] = inst.GA.nodes['time_stamp']['pdf'][0]['loc']
-                dynamismlvl = dynamism(time_stamps, inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'])
+            if target_dynamism == 0:
+                time_stamps = [int(ed_ts)]*num_requests
+                dynamismlvl = dynamism(time_stamps, ed_ts, ld_ts)
                 if logger:
                     logger.info(f"Dynamism level: {dynamismlvl:.2%}")
-                not_reached_dynamism = False
-
-            for ts in range(len(time_stamps)):
-                time_stamps[ts] = int(time_stamps[ts])
-
-            # The stamps are kept sorted: each pass replaces the ts-th smallest stamp, and the
-            # requests get them in increasing order. (dynamism() used to sort time_stamps in place
-            # on every call, which is what produced this order.) The tracker updates the level
-            # after each replacement from the neighbouring gaps instead of recomputing it from
-            # scratch, which made this loop O(n^2) per pass.
-            if not_reached_dynamism:
-                tracker = DynamismTracker(time_stamps, inst.GA.nodes['time_stamp']['pdf'][0]['loc'], inst.GA.nodes['time_stamp']['pdf'][0]['scale'] + inst.GA.nodes['time_stamp']['pdf'][0]['loc'])
-                while (not_reached_dynamism):
-
-                    for ts in range(len(time_stamps)):
-
-                        dynamismlvl = tracker.rho()
-                        dynamismlvl *= 100
-                        dynamismlvl = int(dynamismlvl)
-                        if not ((dynamismlvl >= inst.GA.nodes['time_stamp']['dynamism'] - 1) and (dynamismlvl <= inst.GA.nodes['time_stamp']['dynamism'])):
-                            tracker.replace(ts, int(uniform.rvs(loc=inst.GA.nodes['time_stamp']['pdf'][0]['loc'], scale=inst.GA.nodes['time_stamp']['pdf'][0]['scale'], size=1)[0]))
-                        else:
-                            not_reached_dynamism = False
-                            break
-                time_stamps = tracker.ts
+            else:
+                # The target is in percent. The requests get the stamps in increasing order.
+                # (The old check compared the 0-1 level with the percent target, so any target
+                # from 2 to 99 was skipped and evenly spaced stamps, 100%, were kept; a target
+                # of 1 started a search that never ended.)
+                time_stamps, reached = fit_dynamism(
+                    num_requests, ed_ts, ld_ts, target_dynamism,
+                    lambda size: uniform.rvs(loc=ed_ts, scale=inst.GA.nodes['time_stamp']['pdf'][0]['scale'], size=size))
+                if not (target_dynamism - 1 <= reached <= target_dynamism):
+                    message = (f"Dynamism {target_dynamism}% not reachable with {num_requests} requests in whole seconds "
+                               f"over {ld_ts - ed_ts} s; using the closest level, {reached}%")
+                    if logger:
+                        logger.info(message)
+                    else:
+                        print(message)
     
     reaction_times = []
     if 'reaction_time' in inst.GA.nodes: 
