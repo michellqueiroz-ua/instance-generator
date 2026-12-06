@@ -192,5 +192,71 @@ class BoundedLookupTests(unittest.TestCase):
             )
 
 
+
+class TravelTimeMatrixTests(unittest.TestCase):
+    """_get_travel_time_matrix: one values_between call instead of a lookup per pair."""
+
+    def test_matches_per_pair_lookups(self):
+        graph = road_graph(isolated=(500, 501))
+        graph.add_edge(0, 500, length=10.0, travel_time=1.0)  # 500 is reachable but a sink
+        network = Network.__new__(Network)
+        network.shortest_path_drive = cdm.LazyDistanceMatrix(graph, 'travel_time', int)
+        network.shortest_dist_drive = cdm.LazyDistanceMatrix(graph, 'length')
+        node_list = [3, 17, 17, 500, 501, 999, 42, '8']  # duplicate, sink, isolated, unknown, str
+        expected = np.array([
+            [network._return_estimated_travel_time_drive(int(u), int(v)) for v in node_list]
+            for u in node_list
+        ], dtype=float)
+        result = network._get_travel_time_matrix('list', node_list=node_list)
+        self.assertEqual(result.dtype, np.float64)
+        np.testing.assert_array_equal(result, expected)
+        self.assertIn(-1, result)
+
+
+class ZoneLookupTests(unittest.TestCase):
+    """Spatial-index zone lookups against the nested loops they replaced."""
+
+    def setUp(self):
+        from shapely.geometry import box
+        rng = np.random.default_rng(5)
+        self.zones = pd.DataFrame({
+            'id': [7 + 3 * i for i in range(40)],
+            'polygon': [box(x, y, x + w, y + w) for x, y, w in zip(
+                rng.uniform(0, 1, 40), rng.uniform(0, 1, 40), rng.uniform(0.05, 0.4, 40))],
+        }).set_index('id')  # overlapping squares
+        self.points = pd.DataFrame(
+            {'lon': rng.uniform(-0.1, 1.3, 600), 'lat': rng.uniform(-0.1, 1.3, 600)},
+            index=rng.choice(10**6, 600, replace=False),
+        )
+        self.points.iloc[0] = [self.zones['polygon'].iloc[0].bounds[0], 0.5]  # on an edge
+
+    def test_stations_in_zones(self):
+        from shapely.geometry import Point
+        from REQreate.network_class import _stations_in_zones
+        expected = [
+            [label for label, station in self.points.iterrows()
+             if zone['polygon'].contains(Point(station['lon'], station['lat']))]
+            for _, zone in self.zones.iterrows()
+        ]
+        self.assertEqual(_stations_in_zones(self.zones, self.points), expected)
+        self.assertEqual(_stations_in_zones(pd.DataFrame(), self.points), [])
+        self.assertEqual(_stations_in_zones(self.zones.iloc[:2], self.points.iloc[:0]), [[], []])
+
+    def test_density_counts_first_containing_zone(self):
+        from shapely.geometry import Point
+        from REQreate.retrieve_POIs import attribute_density_zones
+        expected = {label: 0 for label in self.zones.index}
+        for _, poi in self.points.iterrows():
+            for label, zone in self.zones.iterrows():
+                if zone['polygon'].contains(Point(poi['lon'], poi['lat'])):
+                    expected[label] += 1
+                    break
+        network = types.SimpleNamespace(zones=self.zones.copy())
+        with unittest.mock.patch('builtins.print'):
+            attribute_density_zones(network, self.points)
+        self.assertEqual(network.zones['number_pois'].to_dict(), expected)
+        self.assertAlmostEqual(network.zones['density_pois'].sum(), 100.0)
+
+
 if __name__ == '__main__':
     unittest.main()

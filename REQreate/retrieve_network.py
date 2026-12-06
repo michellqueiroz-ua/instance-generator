@@ -503,10 +503,7 @@ def download_network_information(
     
     #remove these comments
     
-    network.bus_stations_ids = []
-    for index, stop_node in network.bus_stations.iterrows():
-        if index not in network.bus_stations_ids:
-            network.bus_stations_ids.append(index)
+    network.bus_stations_ids = network.bus_stations.index.unique().tolist()
             
     network.num_stations = len(network.bus_stations)
 
