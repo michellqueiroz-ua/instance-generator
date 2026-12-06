@@ -60,9 +60,6 @@ queue/
 ._*
 Thumbs.db
 
-# Streamlit cache (but keep config)
-.streamlit/secrets.toml
-
 # ISA pilot outputs
 isa-features-plan-implementation/pilot/work/
 
@@ -78,5 +75,5 @@ solver/bin/
 # private registry rows (sources inside the local-only folder); never pushed
 tools/number_sources_local.csv
 
-# log of the desktop app (reqreate app --window)
+# error log of the desktop app (reqreate app)
 reqreate-app.log

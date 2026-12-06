@@ -4,7 +4,8 @@ REQreate generates instances for on-demand transport problems, including the
 Dial-a-Ride Problem (DARP) and On-demand Bus Routing Problem (ODBRP), from
 OpenStreetMap networks. The main entry point is
 `REQreate.input_json.input_json`; the CLI is `REQreate/cli.py`, and the
-Streamlit UI is `REQreate/webapp/app.py`.
+Tkinter desktop UI is `REQreate/webapp/app.py` (UI-free logic in
+`REQreate/webapp/core.py`).
 
 Python 3.11 or newer is required. Project dependencies are declared in
 `pyproject.toml`.

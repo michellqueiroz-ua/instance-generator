@@ -20,7 +20,7 @@ if not defined REQREATE_WORKDIR set "REQREATE_WORKDIR=%USERPROFILE%\Documents\RE
 set "VENV_PY=%REQREATE_VENV%\Scripts\python.exe"
 
 if exist "%VENV_PY%" (
-    "%VENV_PY%" -c "import REQreate, osmnx, webview" >nul 2>&1
+    "%VENV_PY%" -c "import REQreate, osmnx, tkintermapview" >nul 2>&1
     if not errorlevel 1 goto :launch
 )
 
@@ -32,8 +32,8 @@ echo    1. create a private Python environment in
 echo         %REQREATE_VENV%
 echo    2. download and install REQreate %REQREATE_VERSION% from
 echo         %REQREATE_SOURCE%
-echo       plus its dependencies from PyPI (osmnx, geopandas, streamlit,
-echo       pywebview and others; about 1 GB, several minutes)
+echo       plus its dependencies from PyPI (osmnx, geopandas, tkintermapview
+echo       and others; several minutes)
 echo    3. save your instances in
 echo         %REQREATE_WORKDIR%
 echo.
@@ -76,13 +76,13 @@ echo.
 echo [2/2] Installing REQreate and its dependencies (this takes a while)...
 "%VENV_PY%" -m pip install --upgrade pip
 if errorlevel 1 goto :failed
-"%VENV_PY%" -m pip install "reqreate[app,desktop] @ %REQREATE_SOURCE%"
+"%VENV_PY%" -m pip install "reqreate[app] @ %REQREATE_SOURCE%"
 if errorlevel 1 goto :failed
 echo.
 rem Desktop shortcut that starts the app without a console window. Paths come in through
 rem the environment, so a quote in a user name cannot break the PowerShell command.
 if not exist "%REQREATE_WORKDIR%" mkdir "%REQREATE_WORKDIR%"
-powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\REQreate.lnk'); $s.TargetPath = $env:REQREATE_VENV + '\Scripts\pythonw.exe'; $s.Arguments = '-m REQreate.cli app --window'; $s.WorkingDirectory = $env:REQREATE_WORKDIR; $s.Save()"
+powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\REQreate.lnk'); $s.TargetPath = $env:REQREATE_VENV + '\Scripts\pythonw.exe'; $s.Arguments = '-m REQreate.cli app'; $s.WorkingDirectory = $env:REQREATE_WORKDIR; $s.Save()"
 if errorlevel 1 (echo Could not create the desktop shortcut; start REQreate with this file instead.) else (echo Added a REQreate shortcut to your desktop.)
 echo Setup finished.
 
@@ -92,8 +92,8 @@ if not exist "%REQREATE_WORKDIR%" mkdir "%REQREATE_WORKDIR%"
 cd /d "%REQREATE_WORKDIR%"
 echo.
 echo Starting REQreate. Instances are saved in %REQREATE_WORKDIR%
-rem pythonw has no console: this window can close, and the app shows its own loading and error pages.
-start "" /d "%REQREATE_WORKDIR%" "%REQREATE_VENV%\Scripts\pythonw.exe" -m REQreate.cli app --window
+rem pythonw has no console: this window can close, and the app shows its own error messages.
+start "" /d "%REQREATE_WORKDIR%" "%REQREATE_VENV%\Scripts\pythonw.exe" -m REQreate.cli app
 endlocal
 exit /b 0
 

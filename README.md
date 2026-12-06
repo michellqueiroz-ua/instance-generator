@@ -1,14 +1,3 @@
----
-title: REQreate Instance Generator
-emoji: 🚌
-colorFrom: blue
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
-license: mit
----
-
 # REQreate 🚌
 
 REQreate is a tool to generate instances for on-demand transportation problems. Such problems consist of optimizing the routes of vehicles according to passengers' demand for transportation under space and time restrictions (requests). REQreate is flexible and can be configured to generate instances for a large number of problems in this problem class. For example, the Dial-a-Ride Problem (DARP) and On-demand Bus Routing Problem (ODBRP). The tool makes use of real-life networks from OpenStreetMaps to generate instances for an extensive catalogue of existing and upcoming on-demand transportation problems.
@@ -41,8 +30,7 @@ reqreate --version
 
 | Extra | Installs | Needed for |
 |---|---|---|
-| `app` | streamlit, folium, plotly | the web interface (`reqreate app`) |
-| `desktop` | pywebview | running the web interface in a native desktop window (`--window`) |
+| `app` | tkintermapview, pillow, psutil | the desktop interface (`reqreate app`) |
 | `analysis` | sqlalchemy, seaborn, powerlaw, pyshp | the archived research scripts in [`legacy/`](legacy/README.md) |
 | `parallel` | ray | distributing the distance matrices over cores - see below |
 
@@ -63,7 +51,7 @@ costs more than the shortest paths save at that size. Larger networks have more
 work to amortise that over, but until someone measures one, treat the extra as
 experimental and leave it out if in doubt.
 
-## Quick start: the web interface
+## Quick start: the desktop app
 
 The output is written to the directory you run the command from, so start in an
 empty folder:
@@ -74,12 +62,19 @@ cd my-instances
 reqreate app
 ```
 
-Your browser opens at `http://localhost:8501`. Then:
+The REQreate window opens. Then:
 
-1. Choose a **problem type** (DARP, ODBRP or Patient Transport)
-2. Enter a **location**, for example `Aachen, Germany`
-3. Set the **number of requests**
-4. Click **Generate**, and leave the browser tab open
+1. Open **Networks**, enter a place such as `Aachen, Germany` and press **Download network**
+2. Open **New instance**, choose a **problem type** (DARP, ODBRP or Patient Transport) and the network
+3. Set the **number of requests** and press **Generate instance**
+4. Follow the job on **Queue**, and keep the window open until it finishes
+5. Open **Instances** to see the requests on a map and a density heatmap, and to export the files
+
+The interface uses Tkinter, which ships with Python from python.org and conda.
+On Linux distributions that package it separately, install it first
+(`sudo apt install python3-tk` on Debian/Ubuntu, `sudo dnf install python3-tkinter`
+on Fedora). The request map loads its background from tile.openstreetmap.org,
+so it needs internet access.
 
 **Start with a small number of requests (around 20) the first time you try a
 new city.** Almost all of the running time goes into processing the street
@@ -96,17 +91,6 @@ large networks, but no speedup has been measured; see the note above.
 
 Runs of the same location afterwards are quicker, because the OpenStreetMap
 responses are cached in a `cache/` folder next to the output.
-
-### Desktop window
-
-To open the interface in a native desktop window rather than a browser tab:
-
-```bash
-pip install "reqreate[app,desktop]"
-reqreate app --window
-```
-
-On Linux, pywebview requires WebKitGTK (`python3-gi gir1.2-webkit2-4.1` on Debian/Ubuntu) or the Qt backend.
 
 ### Where the output goes
 
@@ -192,16 +176,12 @@ Almost always a Python version problem. Check with `python --version`; it must
 be 3.11 or newer. If you are in a conda environment created for an older
 version of this tool, make a fresh one as shown under Installation.
 
-## Running it hosted
+## Why it runs locally
 
-The repository includes a `Dockerfile` for deploying the interface to
-[Hugging Face Spaces](https://huggingface.co/spaces) — see
-[the deployment guide](docs/DEPLOYMENT_GUIDE.md).
-
-Running locally is recommended over a hosted deployment. OpenStreetMap
-downloads then leave from your own IP address rather than one shared with
-every other user of a hosting platform, and a shared address is what gets
-requests refused or rate-limited by the public Overpass API.
+REQreate runs on your own computer rather than as a hosted service.
+OpenStreetMap downloads then leave from your own IP address rather than one
+shared with every other user of a hosting platform, and a shared address is
+what gets requests refused or rate-limited by the public Overpass API.
 
 ## Features
 
@@ -211,7 +191,7 @@ requests refused or rate-limited by the public Overpass API.
 - 🎯 **Realistic request patterns** based on POI density
 - ⏱️ **Accurate travel times** using actual road speeds
 - 🗺️ **Interactive maps** with request distribution and demand heatmaps
-- 🖥️ **User-friendly web interface** for easy instance generation
+- 🖥️ **Desktop app** for easy instance generation
 
 ## Output files
 

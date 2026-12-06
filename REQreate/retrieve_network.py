@@ -35,7 +35,6 @@ except ImportError:
         def init(**kwargs):
             pass
     ray = DummyRay()
-#from streamlit import caching
 import sys
 from shapely.geometry import Point
 from shapely.geometry import MultiPoint

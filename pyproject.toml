@@ -38,10 +38,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The web interface. Installed by default via the `app` extra so that
-# `pip install reqreate[app]` gives a working `reqreate app`.
-app = ["streamlit>=1.50", "folium", "streamlit-folium", "plotly", "psutil>=7.2.2"]
-desktop = ["pywebview>=5"]
+# The desktop interface (Tkinter, from the Python standard library), so that
+# `pip install reqreate[app]` gives a working `reqreate app`. tkintermapview
+# draws the request map on OpenStreetMap tiles; matplotlib (a core dependency)
+# draws the heatmap.
+app = ["tkintermapview>=1.29", "pillow", "psutil>=7.2.2"]
 # Parallel processing; optional, the code falls back to sequential without it.
 parallel = ["ray"]
 # Only needed by the archived research scripts in legacy/ (not part of the package).

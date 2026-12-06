@@ -21,7 +21,7 @@ reqreate --version
 
 ## Quick start
 
-Run the web interface from an empty folder so generated files are kept together:
+Run the desktop app from an empty folder so generated files are kept together:
 
 ```bash
 mkdir my-instances
@@ -29,11 +29,11 @@ cd my-instances
 reqreate app
 ```
 
-Open `http://localhost:8501` in your browser, choose a problem type and location,
-set the number of requests, then click **Generate**. Start with around 20
+In the REQreate window, download a network on **Networks**, then choose a problem
+type, the network and the number of requests on **New instance** and click
+**Generate instance**. Start with around 20
 requests when trying a new city. Generation can take hours for a large city
 because processing the street network is the most time-consuming step.
 
-For more details, see the [web interface guide](WEBAPP.md), the
-[deployment guide](DEPLOYMENT_GUIDE.md), and the guide to
+For more details, see the [desktop app guide](DESKTOP_APP.md) and the guide to
 [travel-time matrices](TRAVEL_TIME_MATRICES.md).

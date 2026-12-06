@@ -1,4 +1,4 @@
-"""Persistent, single-worker job queue, independent of Streamlit."""
+"""Persistent, single-worker job queue, independent of the user interface."""
 
 import copy
 import atexit
@@ -32,7 +32,7 @@ def _child_env():
 
 
 def get_job_queue(working_directory):
-    """Keep one owner even if Streamlit's resource cache is cleared."""
+    """One queue per working directory, shared by everything in this process."""
     directory = str(Path(working_directory).resolve())
     with _queues_lock:
         queue = _queues.get(directory)

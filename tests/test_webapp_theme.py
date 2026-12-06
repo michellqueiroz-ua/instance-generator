@@ -1,20 +1,18 @@
-import tomllib
 import unittest
-from pathlib import Path
 
-from REQreate.webapp.theme import THEME, theme_flags
+from REQreate.webapp import theme
 
 
 class ThemeTests(unittest.TestCase):
-    def test_checkout_config_matches_packaged_theme(self):
-        config = Path(__file__).resolve().parents[1] / ".streamlit" / "config.toml"
-        with config.open("rb") as file:
-            self.assertEqual(tomllib.load(file)["theme"], THEME)
+    def test_pick_family_takes_first_installed_preference(self):
+        installed = ["DejaVu Sans", "segoe ui", "Arial"]
+        self.assertEqual(theme.pick_family(installed, theme.SANS_FAMILIES), "segoe ui")
+        self.assertEqual(theme.pick_family(["Comic"], theme.SANS_FAMILIES), "TkDefaultFont")
+        self.assertEqual(theme.pick_family([], theme.MONO_FAMILIES, fallback="TkFixedFont"), "TkFixedFont")
 
-    def test_flags_cover_every_option(self):
-        flags = theme_flags()
-        self.assertEqual(flags[0::2], [f"--theme.{key}" for key in THEME])
-        self.assertIn("true", flags)
+    def test_one_accent(self):
+        self.assertEqual(theme.ACCENT, "#0f766e")
+        self.assertIn(theme.ACCENT, theme.HEATMAP_RAMP)
 
 
 if __name__ == "__main__":
