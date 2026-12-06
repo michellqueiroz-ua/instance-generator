@@ -20,7 +20,6 @@ from .rank_model import add_poi_density, add_zone_probabilities
 from .compute_distance_matrix import _get_distance_matrix
 from shapely.geometry import Point
 from shapely.geometry import Polygon
-#from streamlit import caching
 import gc
 
 from .dynamism import dynamism2

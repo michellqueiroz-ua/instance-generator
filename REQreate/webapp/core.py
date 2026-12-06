@@ -1,9 +1,9 @@
-"""App logic shared by every front end, with no Streamlit dependency.
+"""App logic with no user interface dependency.
 
-The Streamlit page only collects input and shows results; building instance
-configurations, finding generated instances and preparing request data for
-maps all happen here, so another interface (such as a Tkinter desktop app)
-can call the same functions.
+The desktop app (app.py) only collects input and shows results; building
+instance configurations, finding generated instances, preparing request data
+for maps and formatting the queue all happen here, so they can be tested
+without a window.
 """
 
 import json
@@ -11,7 +11,7 @@ import os
 import re
 import zipfile
 from dataclasses import dataclass, field
-from datetime import time
+from datetime import datetime, time
 from io import BytesIO
 from pathlib import Path
 
@@ -42,7 +42,7 @@ OTHER_INSTANCE_FOLDERS = ["pickle", "json_format", "graphml_format", "images", "
 
 @dataclass
 class InstanceSettings:
-    """Everything the Create New Instance form asks for."""
+    """Everything the New instance form asks for."""
 
     problem_type: str
     network: str
@@ -151,6 +151,17 @@ def build_instance_config(settings):
     return config
 
 
+def parse_clock(text):
+    """A time of day from "7:00", "07:00" or "7"; raises ValueError otherwise."""
+    match = re.fullmatch(r"\s*(\d{1,2})(?::(\d{2}))?\s*", text or "")
+    if not match:
+        raise ValueError(f"'{text}' is not a time. Use HH:MM, such as 07:30.")
+    hour, minute = int(match.group(1)), int(match.group(2) or 0)
+    if hour > 23 or minute > 59:
+        raise ValueError(f"'{text}' is not a time. Use HH:MM, such as 07:30.")
+    return time(hour, minute)
+
+
 def config_filename(settings):
     """File name for the saved configuration (no spaces or commas)."""
     folder = clean_folder_name(settings.output_name, settings.network)
@@ -224,14 +235,22 @@ def has_request_columns(df):
     return all(col in df.columns for col in REQUEST_COLUMNS)
 
 
+def write_zip(folder_path, target):
+    """Write a ZIP of the folder to target (a path or a binary file object).
+
+    Paths inside start with the folder's name. Files are streamed, so large
+    pickles and matrices are not held in memory."""
+    folder_path = Path(folder_path)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        for file_path in sorted(folder_path.rglob("*")):
+            if file_path.is_file():
+                zip_file.write(file_path, file_path.relative_to(folder_path.parent))
+
+
 def create_zip_bytes(folder_path):
     """A ZIP of the folder (paths inside start with the folder's name), as bytes."""
     zip_buffer = BytesIO()
-    folder_path = Path(folder_path)
-    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        for file_path in folder_path.rglob("*"):
-            if file_path.is_file():
-                zip_file.write(file_path, file_path.relative_to(folder_path.parent))
+    write_zip(folder_path, zip_buffer)
     return zip_buffer.getvalue()
 
 
@@ -326,3 +345,50 @@ def other_instance_folders(instance_path):
             if count > 0:
                 folders.append((subfolder, count))
     return folders
+
+
+def format_timestamp(value):
+    """An ISO timestamp from the queue as YYYY-MM-DD HH:MM in local time."""
+    if not value:
+        return "\u2014"
+    return datetime.fromisoformat(value).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def format_duration(seconds):
+    """Seconds as 42s, 14m 38s or 2h 05m."""
+    seconds = int(round(seconds))
+    if seconds < 60:
+        return f"{seconds}s"
+    minutes, seconds = divmod(seconds, 60)
+    if minutes < 60:
+        return f"{minutes}m {seconds:02d}s"
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}h {minutes:02d}m"
+
+
+QUEUE_COLUMNS = ["Job", "Type", "Network/config", "Status", "Created", "Duration", "Exit code"]
+
+
+def queue_rows(jobs, now):
+    """One row per job for the queue table, in QUEUE_COLUMNS order."""
+    rows = []
+    for job in jobs:
+        parameters = job["parameters"]
+        started = job["started"]
+        end = datetime.fromisoformat(job["finished"]) if job["finished"] else now
+        duration = format_duration((end - datetime.fromisoformat(started)).total_seconds()) if started else "\u2014"
+        target = parameters.get("place") or (
+            f'{parameters.get("network", "")} / {Path(parameters["config"]).name}'
+        )
+        rows.append([
+            job["id"][:8], job["type"], target, job["status"], format_timestamp(job["created"]), duration,
+            "" if job["exit_code"] is None else job["exit_code"],
+        ])
+    return rows
+
+
+def format_size(size_bytes):
+    """Bytes as KB below a megabyte, else MB."""
+    if size_bytes < 1024 ** 2:
+        return f"{size_bytes / 1024:.1f} KB"
+    return f"{size_bytes / 1024 ** 2:.1f} MB"

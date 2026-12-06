@@ -42,10 +42,10 @@ def settings(problem_type, **overrides):
 
 
 class CoreImportTests(unittest.TestCase):
-    def test_core_and_maps_do_not_need_streamlit(self):
+    def test_core_and_maps_do_not_need_tkinter(self):
         code = (
-            "import sys; sys.modules['streamlit'] = None\n"
-            "import REQreate.webapp.core, REQreate.webapp.map_utils"
+            "import sys; sys.modules['tkinter'] = None\n"
+            "import REQreate.webapp.core, REQreate.webapp.map_utils, REQreate.webapp.theme"
         )
         result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -248,6 +248,58 @@ class InstanceFolderTests(unittest.TestCase):
         names = set(zipfile.ZipFile(io.BytesIO(data)).namelist())
         self.assertIn(os.path.join("City", "csv_format", "requests.csv"), names)
         self.assertIn(os.path.join("City", "pickle", "net.pkl"), names)
+
+    def test_write_zip_to_a_file(self):
+        target = self.root / "export.zip"
+        core.write_zip(self.root / "City", target)
+        with zipfile.ZipFile(target) as archive:
+            self.assertIn(os.path.join("City", "csv_format", "requests.csv"), archive.namelist())
+
+
+class FormHelperTests(unittest.TestCase):
+    def test_parse_clock(self):
+        self.assertEqual(core.parse_clock("07:30"), time(7, 30))
+        self.assertEqual(core.parse_clock(" 7:05 "), time(7, 5))
+        self.assertEqual(core.parse_clock("18"), time(18, 0))
+        for text in ("", "7.30", "24:00", "12:60", "noon", None):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                core.parse_clock(text)
+
+    def test_format_size(self):
+        self.assertEqual(core.format_size(4608), "4.5 KB")
+        self.assertEqual(core.format_size(3 * 1024 ** 2), "3.0 MB")
+
+
+class QueueFormatTests(unittest.TestCase):
+    def test_format_duration(self):
+        self.assertEqual(core.format_duration(42), "42s")
+        self.assertEqual(core.format_duration(878), "14m 38s")
+        self.assertEqual(core.format_duration(7500), "2h 05m")
+
+    def test_queue_rows(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        jobs = [
+            {"id": "abcdef123456", "type": "network", "parameters": {"place": "Maastricht"},
+             "status": "done", "created": (now - timedelta(hours=1)).isoformat(),
+             "started": (now - timedelta(hours=1)).isoformat(),
+             "finished": (now - timedelta(minutes=50)).isoformat(), "exit_code": 0},
+            {"id": "123456abcdef", "type": "generate",
+             "parameters": {"network": "Maastricht", "config": "/w/queue/configs/x/M_DARP_10req.json"},
+             "status": "running", "created": (now - timedelta(minutes=5)).isoformat(),
+             "started": (now - timedelta(seconds=42)).isoformat(), "finished": None, "exit_code": None},
+            {"id": "fedcba654321", "type": "generate",
+             "parameters": {"network": "Maastricht", "config": "/w/q/M_ODBRP_5req.json"},
+             "status": "queued", "created": now.isoformat(), "started": None, "finished": None,
+             "exit_code": None},
+        ]
+        rows = core.queue_rows(jobs, now)
+        self.assertEqual(len(rows[0]), len(core.QUEUE_COLUMNS))
+        self.assertEqual(rows[0][:4], ["abcdef12", "network", "Maastricht", "done"])
+        self.assertEqual((rows[0][5], rows[0][6]), ("10m 00s", 0))
+        self.assertEqual(rows[1][2], "Maastricht / M_DARP_10req.json")
+        self.assertEqual((rows[1][5], rows[1][6]), ("42s", ""))
+        self.assertEqual(rows[2][5], "\u2014")
 
 
 if __name__ == "__main__":

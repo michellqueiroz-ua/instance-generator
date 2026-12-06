@@ -1,189 +1,134 @@
+"""Map data for the desktop app, with no Tkinter dependency.
+
+The app draws requests on an OpenStreetMap tile map (tkintermapview) and the
+request density as a hexagonal-bin chart (matplotlib). Everything that can be
+worked out without a window lives here: which markers and lines to draw, the
+area to show and the density figure itself.
 """
-Map visualization utilities for REQreate
-"""
-import folium
-from folium import plugins
+
+import math
+
 import pandas as pd
 
-# Origins are filled accent dots, destinations open rings: the same route
-# mark as the app's wordmark. Everything else on the map stays neutral.
-ACCENT = "#0f766e"
-INK = "#171717"
-INK_SECONDARY = "#525252"
-NEGATIVE = "#dc2626"
+from REQreate.webapp.theme import HEATMAP_RAMP, INK, INK_SECONDARY
+
+# Rows are read as dicts rather than with iterrows, which turns every value
+# of a mixed row into a float (station 1 would read "1.0").
+
+# Drawing thousands of markers on a Tk canvas makes panning slow; past this
+# many requests the map shows the first ones and says so.
+MAX_MAP_REQUESTS = 2000
+
+HEATMAP_LAYERS = ("origins", "destinations", "both")
 
 
-def create_request_map(requests_df, network_graph=None, bus_stations_df=None, hospitals_df=None, show_lines=True):
-    """
-    Create an interactive map showing request distribution
-    
-    Args:
-        requests_df: DataFrame with columns ['origin_lat', 'origin_lon', 'dest_lat', 'dest_lon']
-        network_graph: Optional OSMnx graph to show network
-        bus_stations_df: Optional DataFrame with bus station locations
-        hospitals_df: Optional DataFrame with hospital locations
-        show_lines: Whether to draw lines between origins and destinations
-    
-    Returns:
-        folium.Map object
-    """
-    
-    # Calculate map center
-    all_lats = list(requests_df['origin_lat']) + list(requests_df['dest_lat'])
-    all_lons = list(requests_df['origin_lon']) + list(requests_df['dest_lon'])
-    center_lat = sum(all_lats) / len(all_lats)
-    center_lon = sum(all_lons) / len(all_lons)
-    
-    # Create base map
-    m = folium.Map(
-        location=[center_lat, center_lon],
-        zoom_start=13,
-        tiles='OpenStreetMap'
-    )
-    
-    # Add layer control
-    origin_layer = folium.FeatureGroup(name='Origins')
-    dest_layer = folium.FeatureGroup(name='Destinations')
-    line_layer = folium.FeatureGroup(name='Request paths')
-    
-    # Add bus stations if provided (using simple CircleMarkers for faster loading)
-    if bus_stations_df is not None and len(bus_stations_df) > 0:
-        bus_layer = folium.FeatureGroup(name='Bus stations', show=True)
-        for idx, station in bus_stations_df.iterrows():
-            folium.Marker(
-                location=[station['lat'], station['lon']],
-                icon=folium.DivIcon(html=f'''
-                    <div style="width: 8px; height: 8px; background: {INK_SECONDARY};
-                                border: 1.5px solid white; border-radius: 2px;"></div>
-                '''),
-                popup=f"Station {station.get('station_id', idx)}",
-                tooltip="Bus station"
-            ).add_to(bus_layer)
-        bus_layer.add_to(m)
-    
-    # Add hospitals if provided
-    if hospitals_df is not None and len(hospitals_df) > 0:
-        hospital_layer = folium.FeatureGroup(name='Hospitals', show=True)
-        for idx, hospital in hospitals_df.iterrows():
-            folium.Marker(
-                location=[hospital['lat'], hospital['lon']],
-                icon=folium.DivIcon(html=f'''
-                    <div style="font: 500 18px/1 sans-serif; color: {NEGATIVE};
-                                text-shadow: 0 0 2px white, 0 0 2px white;">✚</div>
-                '''),
-                popup=folium.Popup(
-                    f"<b>{hospital.get('hospital_name', 'Hospital')}</b><br>"
-                    f"Type: {hospital.get('amenity_type', 'N/A')}",
-                    max_width=200
-                ),
-                tooltip=f"{hospital.get('hospital_name', 'Hospital')}"
-            ).add_to(hospital_layer)
-        hospital_layer.add_to(m)
-    
-    # Add request origins and destinations
-    for idx, row in requests_df.iterrows():
-        # Origin marker (green)
-        folium.CircleMarker(
-            location=[row['origin_lat'], row['origin_lon']],
-            radius=5,
-            color='white',
-            weight=1.5,
-            fill=True,
-            fillColor=ACCENT,
-            fillOpacity=1,
-            popup=folium.Popup(
-                f"<b>Request {idx}</b><br>"
-                f"Origin<br>"
-                f"Time: {row.get('earliest_start', row.get('pickup_from', 'N/A'))}",
-                max_width=200
-            ),
-            tooltip=f"Request {idx} origin"
-        ).add_to(origin_layer)
-        
-        # Destination marker (red)
-        folium.CircleMarker(
-            location=[row['dest_lat'], row['dest_lon']],
-            radius=5,
-            color=INK,
-            weight=2,
-            fill=True,
-            fillColor='white',
-            fillOpacity=1,
-            popup=folium.Popup(
-                f"<b>Request {idx}</b><br>"
-                f"Destination<br>"
-                f"Latest arrival: {row.get('latest_end', row.get('dropoff_to', 'N/A'))}",
-                max_width=200
-            ),
-            tooltip=f"Request {idx} destination"
-        ).add_to(dest_layer)
-        
-        # Draw line between origin and destination
+def _value(row, *names, default="N/A"):
+    for name in names:
+        if name in row and pd.notna(row[name]):
+            return row[name]
+    return default
+
+
+def request_map_layers(requests_df, bus_stations_df=None, hospitals_df=None, show_lines=True,
+                       max_requests=MAX_MAP_REQUESTS):
+    """What the request map draws, as plain lists.
+
+    Returns a dict with origins, destinations, stations and hospitals (lists of
+    (lat, lon, label)), lines (pairs of (lat, lon) points) and shown/total
+    request counts."""
+    shown = requests_df.head(max_requests)
+    origins, destinations, lines = [], [], []
+    for idx, row in zip(shown.index, shown.to_dict("records")):
+        origin = (float(row["origin_lat"]), float(row["origin_lon"]))
+        destination = (float(row["dest_lat"]), float(row["dest_lon"]))
+        origins.append((*origin, f"Request {idx} origin · time {_value(row, 'earliest_start', 'pickup_from')}"))
+        destinations.append((*destination,
+                             f"Request {idx} destination · latest arrival {_value(row, 'latest_end', 'dropoff_to')}"))
         if show_lines:
-            folium.PolyLine(
-                locations=[
-                    [row['origin_lat'], row['origin_lon']],
-                    [row['dest_lat'], row['dest_lon']]
-                ],
-                color=INK,
-                weight=1.5,
-                opacity=0.25,
-                popup=f"Request {idx}"
-            ).add_to(line_layer)
-    
-    # Add layers to map
-    origin_layer.add_to(m)
-    dest_layer.add_to(m)
-    if show_lines:
-        line_layer.add_to(m)
-    
-    # Add layer control
-    folium.LayerControl().add_to(m)
-    
-    # Add fullscreen button
-    plugins.Fullscreen().add_to(m)
-    
-    # Add measure control
-    plugins.MeasureControl(position='topleft').add_to(m)
-    
-    return m
+            lines.append((origin, destination))
+
+    stations = []
+    if bus_stations_df is not None:
+        for idx, station in zip(bus_stations_df.index, bus_stations_df.to_dict("records")):
+            stations.append((float(station["lat"]), float(station["lon"]),
+                             f"Bus station {_value(station, 'station_id', default=idx)}"))
+    hospitals = []
+    if hospitals_df is not None:
+        for hospital in hospitals_df.to_dict("records"):
+            hospitals.append((float(hospital["lat"]), float(hospital["lon"]),
+                              f"{_value(hospital, 'hospital_name', default='Hospital')}"
+                              f" · {_value(hospital, 'amenity_type')}"))
+    return {
+        "origins": origins,
+        "destinations": destinations,
+        "lines": lines,
+        "stations": stations,
+        "hospitals": hospitals,
+        "shown": len(shown),
+        "total": len(requests_df),
+    }
 
 
-def create_heatmap(requests_df, layer_type='origins'):
-    """
-    Create a heatmap of request density
-    
-    Args:
-        requests_df: DataFrame with request locations
-        layer_type: 'origins', 'destinations', or 'both'
-    """
-    
-    center_lat = requests_df['origin_lat'].mean()
-    center_lon = requests_df['origin_lon'].mean()
-    
-    m = folium.Map(
-        location=[center_lat, center_lon],
-        zoom_start=13,
-        tiles='OpenStreetMap'
-    )
-    
-    heat_data = []
-    
-    if layer_type in ['origins', 'both']:
-        heat_data.extend(
-            [[row['origin_lat'], row['origin_lon']] 
-             for _, row in requests_df.iterrows()]
-        )
-    
-    if layer_type in ['destinations', 'both']:
-        heat_data.extend(
-            [[row['dest_lat'], row['dest_lon']] 
-             for _, row in requests_df.iterrows()]
-        )
-    
-    # One hue, light to deep, so density reads as more of the same colour.
-    plugins.HeatMap(heat_data, radius=15, gradient={
-        0.2: "#99f6e4", 0.5: "#14b8a6", 0.8: ACCENT, 1.0: "#134e4a",
-    }).add_to(m)
-    
-    return m
+def bounding_box(points, margin=0.05):
+    """((top, left), (bottom, right)) around (lat, lon, ...) points, with a margin.
+
+    A single point or a flat line still gets a small box, so a map can zoom to it."""
+    lats = [point[0] for point in points]
+    lons = [point[1] for point in points]
+    top, bottom = max(lats), min(lats)
+    left, right = min(lons), max(lons)
+    pad_lat = max((top - bottom) * margin, 0.002)
+    pad_lon = max((right - left) * margin, 0.002)
+    return (top + pad_lat, left - pad_lon), (bottom - pad_lat, right + pad_lon)
+
+
+def heatmap_points(requests_df, layer_type="origins"):
+    """(lat, lon) points for the density chart: origins, destinations or both."""
+    if layer_type not in HEATMAP_LAYERS:
+        raise ValueError(f"Unknown heatmap layer: {layer_type}")
+    points = []
+    if layer_type in ("origins", "both"):
+        points += list(zip(requests_df["origin_lat"], requests_df["origin_lon"]))
+    if layer_type in ("destinations", "both"):
+        points += list(zip(requests_df["dest_lat"], requests_df["dest_lon"]))
+    return [(float(lat), float(lon)) for lat, lon in points]
+
+
+def density_figure(points, title=None, gridsize=30):
+    """A matplotlib Figure of request density as hexagonal bins.
+
+    Built without pyplot, so it works in any backend and in tests. One hue,
+    light to deep, so density reads as more of the same colour."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.figure import Figure
+
+    from REQreate.map_attribution import add_osm_attribution
+
+    figure = Figure(figsize=(8, 6), dpi=100, facecolor="white")
+    ax = figure.add_subplot(1, 1, 1)
+    lats = [point[0] for point in points]
+    lons = [point[1] for point in points]
+    cmap = LinearSegmentedColormap.from_list("reqreate", HEATMAP_RAMP)
+    bins = ax.hexbin(lons, lats, gridsize=gridsize, cmap=cmap, mincnt=1, linewidths=0.2, edgecolors="white")
+    from matplotlib.ticker import MaxNLocator
+    colorbar = figure.colorbar(bins, ax=ax, shrink=0.8)
+    colorbar.locator = MaxNLocator(integer=True)
+    colorbar.update_ticks()
+    colorbar.ax.tick_params(colors=INK_SECONDARY, labelsize=8)
+    colorbar.set_label("Requests per cell", color=INK_SECONDARY)
+    colorbar.outline.set_visible(False)
+    # Degrees of longitude shrink with latitude; this keeps distances true.
+    ax.set_aspect(1 / max(math.cos(math.radians(sum(lats) / len(lats))), 0.01))
+    ax.set_xlabel("Longitude", color=INK_SECONDARY)
+    ax.set_ylabel("Latitude", color=INK_SECONDARY)
+    ax.tick_params(colors=INK_SECONDARY, labelsize=8)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color("#d4d4d4")
+    if title:
+        ax.set_title(title, color=INK, loc="left", fontsize=11)
+    add_osm_attribution(figure, ax)
+    figure.tight_layout()
+    return figure
+

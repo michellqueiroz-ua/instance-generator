@@ -1,167 +1,65 @@
 """Command line entry point: ``reqreate``.
 
-The point of this is that someone can ``pip install reqreate`` and then run
-``reqreate app`` to get the web interface in their browser, with everything
-executing on their own machine. That avoids depending on a hosted deployment,
-and it means OpenStreetMap downloads leave from their own IP rather than an
-address shared with every other user of a hosting platform -- which is what
-gets requests refused by the public Overpass API.
+``pip install "reqreate[app]"`` and then ``reqreate app`` opens the desktop
+interface (Tkinter), with everything executing on the user's own machine.
+OpenStreetMap downloads leave from their own IP rather than an address shared
+with every other user of a hosting platform, which is what gets requests
+refused by the public Overpass API.
 """
 
 import argparse
-import html
 import json
 import os
-import socket
-import subprocess
 import sys
-import time
-import urllib.error
-import urllib.request
 
 from . import __version__
-from .webapp.theme import theme_flags
 
-APP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webapp", "app.py")
-
-_PAGE = ('<html><body style="font-family:\'IBM Plex Sans\',system-ui,sans-serif;display:flex;'
-         'flex-direction:column;align-items:center;justify-content:center;height:90vh;'
-         'margin:0;background:#fafafa;color:#171717">{}</body></html>')
-LOADING_HTML = _PAGE.format(
-    "<h2 style=\"font-weight:500\">Starting REQreate&hellip;</h2>"
-    "<p style=\"color:#525252\">This takes a few seconds, longer the first time.</p>")
-ERROR_HTML = _PAGE.format(
-    "<h2 style=\"font-weight:500\">REQreate could not start</h2><p>{error}</p>"
-    "<p style=\"color:#525252\">Details are in {log}</p>")
-
-
-def _find_free_port():
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+TKINTER_MISSING = (
+    "The desktop app needs Tkinter, which this Python does not include.\n"
+    "  Debian/Ubuntu: sudo apt install python3-tk\n"
+    "  Fedora:        sudo dnf install python3-tkinter\n"
+    "  macOS (Homebrew Python): brew install python-tk\n"
+    "Python from python.org and conda already include it."
+)
+APP_MISSING = (
+    "The desktop app's packages are not installed. Reinstall with the interface:\n"
+    '    pip install "reqreate[app]"'
+)
 
 
-def _wait_for_health(url, proc=None, timeout=60):
-    health_url = f"{url.rstrip('/')}/_stcore/health"
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if proc is not None and proc.poll() is not None:
-            raise RuntimeError(
-                f"Streamlit server process exited unexpectedly with code {proc.returncode}"
-            )
-        try:
-            with urllib.request.urlopen(health_url, timeout=1) as resp:
-                if resp.status == 200:
-                    return True
-        except (urllib.error.URLError, OSError, TimeoutError):
-            pass
-        time.sleep(0.1)
-    raise TimeoutError(
-        f"Streamlit server did not become healthy within {timeout} seconds at {health_url}"
-    )
-
-
-def _terminate_process(proc):
-    if proc is not None and proc.poll() is None:
-        try:
-            proc.terminate()
-            proc.wait(timeout=5)
-        except ProcessLookupError:
-            pass
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-        except Exception:
-            pass
-
-
-def _run_browser_app(args):
+def _report(message):
+    """Print message, or show it in a dialog when there is no console (pythonw)."""
+    if sys.stderr is not None:
+        print(message, file=sys.stderr)
+        return
     try:
-        from streamlit.web import cli as stcli
-    except ImportError:
-        sys.exit(
-            "Streamlit is not installed. Reinstall with the web interface:\n"
-            "    pip install 'reqreate[app]'"
-        )
-
-    # Streamlit is driven through its own CLI, which reads sys.argv.
-    port = args.port if getattr(args, "port", None) is not None else 8501
-    argv = [
-        "streamlit", "run", APP_PATH,
-        "--server.port", str(port),
-        "--server.address", args.address,
-        *theme_flags(),
-    ]
-    if getattr(args, "no_browser", False):
-        argv += ["--server.headless", "true"]
-    sys.argv = argv
-    sys.exit(stcli.main())
-
-
-def _run_window_app(args):
-    try:
-        import webview
-    except ImportError:
-        print('Install with pip install "reqreate[app,desktop]"')
-        return _run_browser_app(args)
-
-    port = args.port if getattr(args, "port", None) is not None else _find_free_port()
-    host = args.address if args.address not in ("0.0.0.0", "") else "localhost"
-    url = f"http://{host}:{port}"
-
-    cmd = [
-        sys.executable,
-        "-m",
-        "streamlit",
-        "run",
-        APP_PATH,
-        "--server.port",
-        str(port),
-        "--server.address",
-        args.address,
-        "--server.headless",
-        "true",
-        *theme_flags(),
-    ]
-
-    # The server writes to a log file, not a console: the desktop launcher runs without one.
-    log_path = os.path.abspath("reqreate-app.log")
-    log = open(log_path, "w")
-    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT,
-                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    fallback = False
-    failed = []
-    try:
-        try:
-            # The window opens at once with a loading page and switches to the app when the server is up.
-            window = webview.create_window("REQreate", html=LOADING_HTML, width=1280, height=900)
-
-            def load_app():
-                try:
-                    _wait_for_health(url, proc)
-                    window.load_url(url)
-                except Exception as exc:
-                    failed.append(exc)
-                    window.load_html(ERROR_HTML.format(error=html.escape(str(exc)), log=html.escape(log_path)))
-
-            webview.settings["ALLOW_DOWNLOADS"] = True
-            webview.start(load_app)
-            return 1 if failed else 0
-        except Exception as exc:
-            fallback = True
-            print(f"Could not open desktop window: {exc}\nFalling back to browser.")
-    finally:
-        _terminate_process(proc)
-        log.close()
-
-    if fallback:
-        return _run_browser_app(args)
+        import tkinter
+        from tkinter import messagebox
+        root = tkinter.Tk()
+        root.withdraw()
+        messagebox.showerror("REQreate", message, parent=root)
+        root.destroy()
+    except Exception:
+        pass
 
 
 def _run_app(args):
-    if getattr(args, "window", False):
-        return _run_window_app(args)
-    return _run_browser_app(args)
+    try:
+        import tkinter
+    except ImportError:
+        _report(TKINTER_MISSING)
+        return 1
+    try:
+        from .webapp.app import main as run_desktop_app
+    except ImportError as error:
+        _report(f"{APP_MISSING}\n({error})")
+        return 1
+    try:
+        return run_desktop_app()
+    except tkinter.TclError as error:
+        # Usually no display, such as over SSH without X forwarding.
+        _report(f"Could not open the REQreate window: {error}")
+        return 1
 
 
 def _run_generate(args):
@@ -251,18 +149,9 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=f"reqreate {__version__}")
     sub = parser.add_subparsers(dest="command")
 
-    app = sub.add_parser("app", help="open the web interface in a browser (runs locally)")
-    app.add_argument("--port", type=int, default=None, help="port to serve on (default: 8501)")
-    app.add_argument(
-        "--window",
-        action="store_true",
-        help="open the web interface in a native desktop window",
-    )
-    app.add_argument("--no-browser", action="store_true", help="do not open a browser window")
-    app.add_argument(
-        "--address", default="localhost",
-        help="interface to bind to (default: localhost; use 0.0.0.0 to serve on a network)",
-    )
+    app = sub.add_parser("app", help="open the desktop interface (runs locally)")
+    # Kept so desktop shortcuts made by older installers (reqreate app --window) still work.
+    app.add_argument("--window", action="store_true", help=argparse.SUPPRESS)
     app.set_defaults(func=_run_app)
 
     gen = sub.add_parser("generate", help="generate instances from JSON configuration files")

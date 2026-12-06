@@ -2,7 +2,7 @@
 
 `windows/install_and_run_reqreate.bat` installs REQreate and opens the desktop
 app with a double-click. It is a **temporary** convenience for testing, not the
-supported install method. The supported way is `pip install "reqreate[app,desktop]"`
+supported install method. The supported way is `pip install "reqreate[app]"`
 (see the main [README](../README.md)).
 
 > **Only run it if you trust the developer.** It downloads code from GitHub
@@ -23,17 +23,15 @@ First run (asks you to type `Y` before doing anything):
 3. Installs REQreate from the matching GitHub release
    (`https://github.com/michellqueiroz-ua/instance-generator/archive/refs/tags/v<version>.zip`)
    and its dependencies from PyPI: osmnx, networkx, geopandas, shapely, pandas,
-   numpy, scipy, scikit-learn, matplotlib, geopy, jsonschema, streamlit, folium,
-   streamlit-folium, plotly and pywebview, plus what those need. About 1 GB;
-   several minutes.
+   numpy, scipy, scikit-learn, matplotlib, geopy, jsonschema, tkintermapview,
+   pillow and psutil, plus what those need. Several minutes.
 4. Puts a **REQreate** shortcut on your desktop.
 5. Opens the desktop app.
 
 Later runs skip straight to step 5, and the desktop shortcut does the same.
-The app runs without a console window: the setup window closes itself, and the
-app window shows "Starting REQreate…" until the app is ready. If it cannot
-start, the window says why; the full messages are in `reqreate-app.log` in
-`Documents\REQreate`.
+The app runs without a console window: the setup window closes itself and the
+REQreate window opens. If something goes wrong, the app shows a message and
+writes the details to `reqreate-app.log` in `Documents\REQreate`.
 
 Instances are saved in `%USERPROFILE%\Documents\REQreate`. OpenStreetMap
 downloads are cached in `%LOCALAPPDATA%\reqreate\osm-cache`.

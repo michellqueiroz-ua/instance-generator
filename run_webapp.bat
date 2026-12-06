@@ -1,5 +1,5 @@
 @echo off
-echo Starting REQreate Web Interface...
+echo Starting REQreate...
 echo.
 echo Instances are saved in this folder: %CD%
 echo.
