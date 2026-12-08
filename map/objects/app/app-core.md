@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/webapp/core.py
 description: UI-free logic: form settings to config, saving configs, finding instances and networks
 ---

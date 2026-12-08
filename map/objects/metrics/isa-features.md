@@ -3,7 +3,7 @@ type: object
 cluster: metrics
 universe: live
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/isa_features_hook.py
 description: Appends 21 ISA features per generated instance to features.csv; skips quietly on failure
 ---
