@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/network_class.py
 description: Grid or named zones used to bias where requests start and end
 ---

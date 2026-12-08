@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 consumes: [../objects/network/speed-info.md, ../objects/network/bus-stations.md]
 produces: [../objects/network/network.md]
 description: place name to OSM download to a pickled Network

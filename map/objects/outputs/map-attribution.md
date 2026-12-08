@@ -3,7 +3,7 @@ type: object
 cluster: outputs
 universe: live
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/map_attribution.py
 description: Adds the OpenStreetMap ODbL credit to every saved map image
 ---

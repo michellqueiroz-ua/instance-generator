@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 1b4d108
+verified: 2026-12-08 @ 0b74f1d
 consumes: [../objects/requests/passenger-request.md]
 produces: [../objects/metrics/isa-features.md]
 description: dynamism, urgency, dispersion and ISA features on a generated instance
