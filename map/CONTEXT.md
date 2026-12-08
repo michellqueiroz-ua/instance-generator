@@ -6,6 +6,7 @@ A map of the REQreate generator for agents and people who will edit it. The code
 |---|---|
 | [objects/](objects/CONTEXT.md) | one card per noun, in six clusters, each with a generated `_index.md` |
 | [processes/](processes/CONTEXT.md) | one card per movement that really runs |
+| [effects/](effects/CONTEXT.md) | if you change X, which cards to open |
 | `_meta/schema.md` | the closed list of card types and fields |
 | `_templates/` | blank cards: a new card is a copy |
 | `_tools/` | `index.py` rebuilds each `_index.md`; `links.py` checks links |

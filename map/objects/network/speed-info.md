@@ -2,13 +2,44 @@
 type: object
 cluster: network
 universe: live
-status: stub
+status: verified
+verified: 2026-12-08 @ 1b4d108
 entity: REQreate/speed_info.py
-description: Edge speeds and travel times on the drive graph
+description: Turns OSM maxspeed tags into edge travel_time on the drive graph
 ---
 
 # Speed info
 
-Edge speeds and travel times on the drive graph.
+How drive-edge `travel_time` is set: from OSM `maxspeed` times `max_speed_factor`, or a fixed `vehicle_speed`.
 
-Source: `REQreate/speed_info.py`
+## Why this shape
+
+Every drive ETA comes from `travel_time`, so this is where fleet speed assumptions enter.
+
+## Shape
+
+- `_get_max_speed_road` (`speed_info.py:3`) parses `maxspeed`; `_calc_mean_max_speed` (`:61`) fills missing values with the network mean.
+- Applied in `download_network_information` (`retrieve_network.py:343-381`): mode `max` uses `length / (max_speed * max_speed_factor)`, mode `set` uses `length / vehicle_speed`.
+- Ghost: any other `vehicle_speed_data` value calls `get_uber_speed_data_mean` (`retrieve_network.py:329`), which is not defined anywhere.
+
+## Connected to
+
+- **owned-by:** [Network](network.md) `G_drive` edges
+- **joins:** [distance matrix](distance-matrix.md) (drive travel_time)
+- **looks-like-but-is-not:** `set_fixed_speed` on a cached network, which only sets `inst.network.vehicle_speed` and does not recompute edges (`input_json.py:155-172`)
+
+## If you change this
+
+- **Hits:** all drive travel times in new networks.
+- **Does not hit:** existing pickled networks (speeds are baked in at build time).
+
+## Surfaces
+
+| Surface | Role |
+|---|---|
+| network build | write |
+| everything using drive times | read |
+
+## See
+
+- Source: `REQreate/speed_info.py`

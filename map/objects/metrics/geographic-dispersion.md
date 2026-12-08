@@ -2,13 +2,42 @@
 type: object
 cluster: metrics
 universe: live
-status: stub
+status: verified
+verified: 2026-12-08 @ 1b4d108
 entity: REQreate/geographic_dispersion.py
-description: Spatial spread of requests; a same-named function in syn_instances_literature.py is different
+description: Spatial spread of simultaneous requests (Queiroz, Lucas and Sorensen 2024, 5.4)
 ---
 
 # Geographic dispersion
 
-Spatial spread of requests; a same-named function in syn_instances_literature.py is different.
+Geographic dispersion `gd = mu + omega` of an instance CSV.
 
-Source: `REQreate/geographic_dispersion.py`
+## Why this shape
+
+Measures how far apart simultaneous requests are, so instance families can be compared. A binary search over sorted times replaced the all-pairs scan with identical results (PR 113).
+
+## Shape
+
+- `geographic_dispersion(inst, problem, filename1)` (`geographic_dispersion.py:44`) reads `<place>/csv_format/<file>`.
+- Called for file names at `input_json.py:1259`.
+- Name collision: `syn_instances_literature.py:25` defines a different `geographic_dispersion(inst1)`.
+
+## Connected to
+
+- **joins:** [Network](../network/network.md) travel times, [instance files](../outputs/instance-files.md)
+- **looks-like-but-is-not:** `syn_instances_literature.geographic_dispersion`
+
+## If you change this
+
+- **Hits:** file names that include dispersion; `tests/test_dispersion_speedups.py`.
+- **Does not hit:** generation itself.
+
+## Surfaces
+
+| Surface | Role |
+|---|---|
+| `input_json` | read |
+
+## See
+
+- Source: `REQreate/geographic_dispersion.py`

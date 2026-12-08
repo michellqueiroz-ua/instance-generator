@@ -14,6 +14,7 @@ REQreate generates instances for on-demand transport problems (DARP, ODBRP) from
 | changing what lands on disk (JSON, CSV, pickles) | [map/objects/outputs](map/objects/outputs/_index.md) |
 | changing the desktop app | [map/objects/app](map/objects/app/_index.md) |
 | tracing a whole flow (build network, generate, run from app) | [map/processes](map/processes/_index.md) |
+| about to change something and want to know what it hits | [map/effects](map/effects/CONTEXT.md) |
 | working on the ISA chapter | [isa-features-plan-implementation/START_HERE.md](isa-features-plan-implementation/START_HERE.md) |
 | contributing (branches, licences, tests) | the Contributing section of [README.md](README.md) |
 
