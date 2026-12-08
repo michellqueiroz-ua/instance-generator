@@ -2,13 +2,45 @@
 type: object
 cluster: config
 universe: live
-status: stub
+status: verified
+verified: 2026-12-08 @ 1b4d108
 entity: REQreate/instance_class.py
-description: Seed, problem type, replicas and the parameters dict for one generation
+description: One generation: loads the network pickle, holds seed, problem, replicas and parameters
 ---
 
 # Instance
 
-Seed, problem type, replicas and the parameters dict for one generation.
+The `Instance` class: the object `input_json` fills from a config and then asks to generate requests.
 
-Source: `REQreate/instance_class.py`
+## Why this shape
+
+It keeps the network and the parsed config together so request generation takes one argument.
+
+## Shape
+
+- `__init__(folder_to_network)` loads `<place>/pickle/<place>.network.class.pkl` into `self.network` (`instance_class.py:23-43`), so a network must exist first.
+- Fields: `seed`, `increment_seed`, `parameters` (dict), `properties = ['dynamism', 'urgency', 'geographic_dispersion']` (`:85-90`), plus many interval fields set by `input_json`.
+- `set_problem_type` accepts ODBRP, ODBRPFL, SBRP, DARP (`:97`).
+- `generate_requests` loops replicas, bumping `seed` by `increment_seed` each time, and calls `_generate_requests` (`:116-122`).
+
+## Connected to
+
+- **owns:** [Network](../network/network.md), [attribute graph](attribute-graph.md)
+- **joins:** [instance config](instance-config.md)
+- **looks-like-but-is-not:** [Parameters class](parameters-class.md)
+
+## If you change this
+
+- **Hits:** seeding (changing the replica loop changes every output), request generation, metric naming.
+- **Does not hit:** network building.
+
+## Surfaces
+
+| Surface | Role |
+|---|---|
+| `input_json` | write |
+| `passenger_requests`, metrics | read |
+
+## See
+
+- Source: `REQreate/instance_class.py`

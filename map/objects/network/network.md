@@ -2,13 +2,49 @@
 type: object
 cluster: network
 universe: live
-status: stub
+status: verified
+verified: 2026-12-08 @ 1b4d108
 entity: REQreate/network_class.py
-description: Road graphs (drive, walk), polygon, stations, zones, POIs; pickled per place and reused
+description: Road graphs, polygon, stations, zones, POIs and lazy matrices for one place; pickled and reused
 ---
 
 # Network
 
-Road graphs (drive, walk), polygon, stations, zones, POIs; pickled per place and reused.
+The `Network` class: everything REQreate knows about one place, built once and reused by every instance generated there.
 
-Source: `REQreate/network_class.py`
+## Why this shape
+
+Downloading and preparing OSM data takes minutes to hours, so a network is pickled to `<place>/pickle/<place>.network.class.pkl` and every later config for that place loads the pickle instead (`input_json.py:148`). Request generation then only reads from it.
+
+## Shape
+
+- Constructor fields: `place_name`, `G_drive`, `G_walk` (osmnx MultiDiGraphs), `polygon`, `bus_stations`, `num_stations`, `bus_stations_ids`, `node_list_darp` (`network_class.py:46-64`).
+- Added later as attributes: `vehicle_speed` (`retrieve_network.py:385`), `zones`, `schools`, `hospitals` (`retrieve_network.py:413-415`), `shortest_path_walk`, `shortest_path_drive`, `shortest_dist_drive` (`input_json.py:1154-1156`), and fixed-line fields when `get_fixed_lines` is set.
+- Lookups: `get_eta_walk` (`:68`), `_return_estimated_distance_drive` (`:119`), `_return_estimated_travel_time_drive` (`:135`), `return_estimated_travel_time_bus` (`:167`).
+- Sampling: `_get_random_coord`, `_get_random_coord_circle`, `_get_random_coord_radius` (`:249-305`).
+- Mutators used by configs: `divide_network_grid` (`:374`), `add_new_zone` (`:487`), `add_new_school` (`:543`), `add_new_stop` (`:566`).
+- Pickled twice: by `download_network_information` (`retrieve_network.py:526-529`) and again, with matrices and config-added stops, by `input_json` (`input_json.py:1166-1168`).
+
+## Connected to
+
+- **owns:** [bus stations](bus-stations.md), [zones](zones.md), [POIs](pois.md), [distance matrix](distance-matrix.md), [fixed lines](fixed-lines.md)
+- **owned-by:** [Instance](../config/instance.md) as `inst.network`
+- **joins:** [passenger request](../requests/passenger-request.md) sampling, [geographic dispersion](../metrics/geographic-dispersion.md)
+- **looks-like-but-is-not:** the osmnx graph itself: `G_drive`/`G_walk` are fields, `Network` is the wrapper
+
+## If you change this
+
+- **Hits:** every pickled network on disk (old pickles unpickle into the new class, so a renamed or removed attribute breaks them), [Instance](../config/instance.md) loading, request sampling, and the ISA scripts that load pickles (`isa-features-plan-implementation/isa_set/`).
+- **Does not hit:** the config schema: network options are not re-read when a pickle exists.
+
+## Surfaces
+
+| Surface | Role |
+|---|---|
+| `reqreate network`, `input_json` | write |
+| `passenger_requests`, metrics, desktop app Networks page | read |
+| ISA scripts on HPC | read pickles by path |
+
+## See
+
+- Source: `REQreate/network_class.py`
