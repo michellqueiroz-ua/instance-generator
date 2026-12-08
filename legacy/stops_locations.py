@@ -1,6 +1,6 @@
 
 
-from .map_attribution import save_attributed_graph
+from REQreate.map_attribution import save_attributed_graph
 
 
 #endstop locations

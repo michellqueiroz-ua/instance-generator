@@ -19,10 +19,10 @@ JSON keeps everything; CSV is the column order the C++ ODBRP solver parser expec
 ## Shape
 
 - JSON: `<place>/json_format/<folder>/<config>_<n>.json` (`passenger_requests.py:1266`).
-- CSV: `JsonConverter.convert_normal` (`output_files.py:102`) writes `<place>/csv_format/<folder>/...csv` (`input_json.py:1236-1238`); ODBRP uses a fixed column order (`output_files.py:109-158`).
-- Renamed to `<config>_<replica>.csv` (`input_json.py:1267-1272`); `instance_filename` keys and properties feed the name (`:1117-1135`, `:1241-1260`).
-- Pickles: `<place>/pickle/<name>.param.class.pkl` and the network pickle (`input_json.py:1139-1168`).
-- Leftover: `json_to_csv.py` is a script hardcoded to Chicago (`json_to_csv.py:66`) and duplicates the unit helpers in `input_json.py:32-60`.
+- CSV: `JsonConverter.convert_normal` (`output_files.py:102`) writes `<place>/csv_format/<folder>/...csv` (`input_json.py:1253-1255`); ODBRP uses a fixed column order (`output_files.py:109-158`).
+- Renamed to `<config>_<replica>.csv` (`input_json.py:1284-1289`); `instance_filename` keys and properties feed the name (`:1134-1152`, `:1258-1277`).
+- Pickles: `<place>/pickle/<name>.param.class.pkl` and the network pickle (`input_json.py:1156-1185`).
+- Leftover: `json_to_csv.py` is a script hardcoded to Chicago (`json_to_csv.py:66`) and duplicates the unit helpers in `input_json.py:33-61`.
 
 ## Connected to
 

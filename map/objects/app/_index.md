@@ -5,4 +5,3 @@
 - [Attribute library](attribute-library.md) - Ready-made attribute templates for ODBRP, DARP and patient transport used by the app form (verified)
 - [Desktop app](desktop-app.md) - Tkinter window with five pages; folder still named webapp from the Streamlit days (verified)
 - [Job queue](job-queue.md) - Persistent single-worker queue running reqreate jobs as subprocesses (verified)
-- [Solver utils](solver-utils.md) - Compiles and runs the optional C++ MDHODBRP-P solver; nothing in the app calls it now (verified)

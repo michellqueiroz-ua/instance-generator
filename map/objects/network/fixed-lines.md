@@ -18,10 +18,10 @@ ODBRPFL requests may ride a fixed line for part of the trip, so the network need
 
 ## Shape
 
-- Build: `get_fixed_lines_osm` (`fixed_lines.py:735`) or `get_fixed_lines_deconet` (`:568`), chosen at `retrieve_network.py:435-454`.
+- Build: `get_fixed_lines_osm` (`fixed_lines.py:735`) or `get_fixed_lines_deconet` (`:568`), chosen at `retrieve_network.py:472-491`.
 - Network fields: `nodes_covered_fixed_lines`, `subway_lines` (`fixed_lines.py:56,110`).
 - Request side: `_check_subway_routes_serve_passenger` (`:152`), imported by `passenger_requests.py:1`.
-- Output: `.frn` file via `output_files.output_fixed_route_network` (`retrieve_network.py:194-199`).
+- Output: `.frn` file via `output_files.output_fixed_route_network` (`retrieve_network.py:231-236`).
 
 ## Connected to
 

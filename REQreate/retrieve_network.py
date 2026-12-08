@@ -51,7 +51,6 @@ try:
 except:
     pass
 
-from .stops_locations import *
 from .fixed_lines import get_fixed_lines_deconet
 from .fixed_lines import get_fixed_lines_osm
 from .fixed_lines import plot_fixed_lines
@@ -60,7 +59,6 @@ from .output_files import output_fixed_route_network
 from .retrieve_bus_stations import filter_bus_stations
 from .retrieve_bus_stations import get_bus_stations_matrix_csv
 from .retrieve_bus_stations import plot_bus_stations
-from .retrieve_zones import retrieve_zones
 from .retrieve_schools import retrieve_schools
 from .retrieve_hospitals import retrieve_hospitals
 from .compute_distance_matrix import _get_distance_matrix
@@ -158,6 +156,35 @@ def exclude_from_polygon(polygon, exclude_places):
     return remaining
 
 
+def network_build_options(
+    *,
+    point=None,
+    dist=None,
+    get_fixed_lines=None,
+    max_speed_factor=0.5,
+    vehicle_speed_data="max",
+    vehicle_speed=None,
+    exclude_places=None,
+    areas=None,
+):
+    """The options that shape a built network, normalised so two runs with the same options compare equal.
+
+    Stored on the pickled network as ``build_options``; input_json compares it with a configuration
+    that reuses the pickle, because a cached network is never rebuilt from the configuration.
+    """
+    from_point = point is not None
+    return {
+        "point": [float(value) for value in point] if from_point else None,
+        "dist": float(dist) if from_point and dist is not None else None,
+        "get_fixed_lines": get_fixed_lines,
+        "max_speed_factor": float(max_speed_factor),
+        "vehicle_speed_data": vehicle_speed_data,
+        "vehicle_speed": float(vehicle_speed) if vehicle_speed_data == "set" and vehicle_speed is not None else None,
+        "exclude_places": sorted(exclude_places) if exclude_places else None,
+        "areas": sorted(areas) if areas else None,
+    }
+
+
 def build_network(
     place_name,
     *,
@@ -189,6 +216,16 @@ def build_network(
         dist=dist if graph_from_point else -1,
         exclude_places=exclude_places,
         areas=areas,
+        build_options=network_build_options(
+            point=point,
+            dist=dist,
+            get_fixed_lines=get_fixed_lines,
+            max_speed_factor=max_speed_factor,
+            vehicle_speed_data=vehicle_speed_data,
+            vehicle_speed=vehicle_speed,
+            exclude_places=exclude_places,
+            areas=areas,
+        ),
     )
 
     if get_fixed_lines is not None:
@@ -216,9 +253,14 @@ def download_network_information(
     dist=0,
     exclude_places=None,
     areas=None,
+    build_options=None,
 ):
 
     place_name = _validate_network_name(place_name)
+    # Checked before any download: "max" and "set" are the only speed sources. (Values for the
+    # removed Uber Movement speed data used to reach an undefined function after the download.)
+    if vehicle_speed_data not in ("max", "set"):
+        raise ValueError('attribute vehicle_speed_data must be either "set" or "max"')
     warnings.filterwarnings(action="ignore")
     '''
     download and compute several information from "place_name"
@@ -325,12 +367,6 @@ def download_network_information(
     else:
         print(f"Walk: {len(G_walk.nodes())} nodes, Drive: {len(G_drive.nodes())} nodes (after SCC)")
     
-    if vehicle_speed_data != "max" and vehicle_speed_data != "set":
-        avg_uber_speed_data, speed_mean_overall = get_uber_speed_data_mean(G_drive, vehicle_speed_data, day_of_the_week)
-        avg_uber_speed_data = pd.DataFrame(avg_uber_speed_data)
-        print(avg_uber_speed_data.head())
-        print('speed mean overall', speed_mean_overall)
-    
     if logger:
         logger.subsection('Bus Stations')
     bus_stations = get_bus_stations_matrix_csv(G_walk, G_drive, place_name, save_dir, output_folder_base, polygon)
@@ -383,6 +419,7 @@ def download_network_information(
     
     network = Network(place_name, G_drive, G_walk, polygon, bus_stations)
     network.vehicle_speed = vehicle_speed
+    network.build_options = build_options
 
     
     del G_drive
@@ -449,7 +486,7 @@ def download_network_information(
                 extra_stops_fr = []
                 [extra_stops_fr.append(int(x)) for x in extra_stops if str(x) != 'nan'] 
                 print(extra_stops_fr)
-                shortest_path_walk = _update_distance_matrix_walk(G_walk, extra_stops_fr, save_dir, output_folder_base)
+                shortest_path_walk = _update_distance_matrix_walk(network.G_walk, extra_stops_fr, save_dir, output_folder_base)
                         
         else: raise ValueError('get_fixed_lines method argument must be either "osm" or "deconet"')
 

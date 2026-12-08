@@ -113,6 +113,16 @@ class BuildNetworkTests(unittest.TestCase):
             dist=1200,
             exclude_places=None,
             areas=None,
+            build_options={
+                "point": [4.4, 51.2],
+                "dist": 1200.0,
+                "get_fixed_lines": "osm",
+                "max_speed_factor": 0.6,
+                "vehicle_speed_data": "max",
+                "vehicle_speed": None,
+                "exclude_places": None,
+                "areas": None,
+            },
         )
 
 

@@ -21,7 +21,7 @@ It is a target in configs (`time_stamp.dynamism`) and also a measured property i
 - Measure: `dynamism(list, ed, ld)` (`:54`), `dynamism2(dataframe, ed, ld)` (`:62`).
 - Fit: `fit_dynamism(num_requests, ed, ld, target, draw)` (`:72`), a bounded bisection, used by `passenger_requests.py:973-990`.
 - Known history: before PR 114, targets 2-99 produced 100% dynamism; target 1 looped forever. Whole-second stamps cap the reachable level when requests outnumber seconds.
-- Measured for file names at `input_json.py:1248`.
+- Measured for file names at `input_json.py:1265`.
 
 ## Connected to
 

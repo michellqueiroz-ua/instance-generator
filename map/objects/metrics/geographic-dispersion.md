@@ -19,7 +19,7 @@ Measures how far apart simultaneous requests are, so instance families can be co
 ## Shape
 
 - `geographic_dispersion(inst, problem, filename1)` (`geographic_dispersion.py:44`) reads `<place>/csv_format/<file>`.
-- Called for file names at `input_json.py:1259`.
+- Called for file names at `input_json.py:1276`.
 - Name collision: `syn_instances_literature.py:25` defines a different `geographic_dispersion(inst1)`.
 
 ## Connected to

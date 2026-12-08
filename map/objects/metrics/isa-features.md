@@ -20,7 +20,7 @@ The ISA chapter needs features for every instance; doing it at generation time k
 
 - `export_generated_instance_features(json_path, instance_ref, network_graph, vehicles, csv_path, on_duplicate)` (`isa_features_hook.py:38`).
 - Finds the ISA code via repo root or `ISA_FEATURES_DIR` (`_ensure_isa_on_path`, `:33`); that folder is not in the wheel.
-- Called for every replica at `input_json.py:1274-1278`.
+- Called for every replica at `input_json.py:1291-1295`.
 - Any exception is caught and printed as `export skipped` (`:114-117`), so a missing ISA folder never fails generation.
 
 ## Connected to

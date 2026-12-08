@@ -21,12 +21,12 @@ Building takes minutes to hours and needs OSM access, so it is done once and cac
 
 ## Steps
 
-1. Entry: `reqreate network` (`REQreate/cli.py:118`) or `input_json` when no pickle exists (`REQreate/input_json.py:220-232`); both call `build_network` (`REQreate/retrieve_network.py:161`).
-2. Polygon from place/areas/point, minus exclusions; walk and drive graphs, largest strongly connected component (`retrieve_network.py:288-325`).
-3. Edge travel times from max speeds or a fixed speed (`:343-381`).
-4. Bus stops (`:336`), `Network(...)` (`:384`), 10x10 zone grid (`:395`), schools (`:399`), hospitals (`:405`).
-5. Lazy distance matrices (`:431`), optional fixed lines (`:435-454`), stop filtering (`:457`).
-6. Pickle the network (`:526-529`).
+1. Entry: `reqreate network` (`REQreate/cli.py:118`) or `input_json` when no pickle exists (`REQreate/input_json.py:248-250`); both call `build_network` (`REQreate/retrieve_network.py:188`).
+2. Polygon from place/areas/point, minus exclusions; walk and drive graphs, largest strongly connected component (`retrieve_network.py:330-367`).
+3. Edge travel times from max speeds or a fixed speed (`:379-417`).
+4. Bus stops (`:372`), `Network(...)` (`:420`), 10x10 zone grid (`:432`), schools (`:436`), hospitals (`:442`).
+5. Lazy distance matrices (`:468`), optional fixed lines (`:472-491`), stop filtering (`:494`).
+6. Pickle the network (`:563-566`).
 
 ## If you change this
 

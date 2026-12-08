@@ -21,13 +21,13 @@ One function does the whole run so the CLI, the job queue, HPC scripts and CI al
 
 ## Steps
 
-1. Load config (`REQreate/input_json.py:120-125`).
-2. Network: load pickle into `Instance` (`:148-150`) or build it (`:220-235`).
-3. Parse seed, problem, places, parameters, replicas, requests, filename keys (`:248-660`).
-4. Build the attribute graph from `attributes` (`:661-1076`), POIs/zone probabilities on demand (`:1086-1111`), topological order (`:1114`).
-5. Pickle parameters (`:1137-1141`); attach lazy matrices (`:1151-1156`); re-pickle network, write stations CSV (`:1166-1173`).
-6. Generate requests for all replicas: [generate requests](generate-requests.md) (`:1199`).
-7. For each replica JSON: convert to CSV (`:1236-1238`), compute name properties (`:1241-1260`), rename (`:1267-1270`), export ISA features (`:1274-1278`).
+1. Load config and check it against the schema; any mismatch raises before anything else runs (`REQreate/input_json.py:198-212`).
+2. Network: load pickle into `Instance` and warn about network options it will not follow (`:236-243`), or build it (`:248-252`).
+3. Parse seed, problem, places, parameters, replicas, requests, filename keys (`:265-677`).
+4. Build the attribute graph from `attributes` (`:678-1093`), POIs/zone probabilities on demand (`:1103-1128`), topological order (`:1131`).
+5. Pickle parameters (`:1154-1158`); attach lazy matrices (`:1168-1173`); re-pickle network, write stations CSV (`:1183-1190`).
+6. Generate requests for all replicas: [generate requests](generate-requests.md) (`:1217`).
+7. For each replica JSON: convert to CSV (`:1253-1255`), compute name properties (`:1258-1277`), rename (`:1284-1287`), export ISA features (`:1291-1295`).
 
 ## If you change this
 

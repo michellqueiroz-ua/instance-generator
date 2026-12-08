@@ -4,7 +4,7 @@ import os
 import osmnx as ox
 import pandas as pd
 from shapely.geometry import Polygon
-from .map_attribution import save_attributed_graph
+from REQreate.map_attribution import save_attributed_graph
 
 
 def retrieve_zones(G_walk, G_drive, place_name, save_dir, output_folder_base, BBx, BBy):

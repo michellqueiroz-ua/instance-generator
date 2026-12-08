@@ -14,10 +14,11 @@ from .instance_class import Instance
 from .parameters_class import Parameters
 from .output_files import JsonConverter
 from pathlib import Path
-from .retrieve_network import build_network
+from .retrieve_network import build_network, network_build_options
 from .retrieve_hospitals import hospital_lookups
 from .rank_model import add_poi_density, add_zone_probabilities
 from .compute_distance_matrix import _get_distance_matrix
+from .config_schema import validate_config
 from shapely.geometry import Point
 from shapely.geometry import Polygon
 import gc
@@ -67,6 +68,83 @@ IMPLICIT_ATTRIBUTES = {
     'stops': ('max_walking', 'walk_speed'),
     'walk': ('walk_speed',),
 }
+
+
+# Configuration keys that only take effect when a network is built, not when its pickle is reused.
+NETWORK_BUILD_KEYS = ('point', 'dist', 'get_fixed_lines', 'max_speed_factor', 'set_fixed_speed',
+                      'exclude_places', 'areas')
+
+
+def _requested_network_options(data):
+    """build_network keyword arguments for the network options in a configuration."""
+
+    vehicle_speed_data = "max"
+    vehicle_speed = None
+    if 'set_fixed_speed' in data:
+
+        vehicle_speed_data = "set"
+        vehicle_speed = 0
+        if 'vehicle_speed_data_unit' in data['set_fixed_speed']:
+            mult = get_multiplier_speed_unit(data['set_fixed_speed']['vehicle_speed_data_unit'])
+
+            sunit = data['set_fixed_speed']['vehicle_speed_data_unit']
+            if (sunit != 'kmh') and (sunit != 'mps') and (sunit != 'miph'):
+                raise ValueError('vehicle_speed_data_unit must be mps, kmh or miph')
+
+            if not (isinstance(data['set_fixed_speed']['vehicle_speed_data'], (int, float))): 
+                raise TypeError('value for vehicle_speed_data speed must be a number (integer, float)')
+
+            if data['set_fixed_speed']['vehicle_speed_data'] < 0:
+                raise TypeError('negative number is not allowed for type speed')
+
+            vehicle_speed = data['set_fixed_speed']['vehicle_speed_data']*mult
+
+    point = None
+    dist = None
+    if 'point' in data:
+        point = (data['point']['lon'], data['point']['lat'])
+        dist = data['dist']
+
+    return {
+        'point': point,
+        'dist': dist,
+        'get_fixed_lines': data.get('get_fixed_lines'),
+        'max_speed_factor': data.get('max_speed_factor', 0.5),
+        'vehicle_speed_data': vehicle_speed_data,
+        'vehicle_speed': vehicle_speed,
+        'exclude_places': data.get('exclude_places'),
+        'areas': data.get('areas'),
+    }
+
+
+def _cached_network_warnings(network, data, network_options, network_class_file):
+    """Warnings for network options in a configuration that a reused network pickle does not follow.
+
+    A cached network is never rebuilt, so these options would otherwise be ignored without a word.
+    """
+    rebuild = ("Delete " + network_class_file + " (or use another network name) to rebuild the network "
+               "with this configuration's options.")
+    built_with = getattr(network, 'build_options', None)
+
+    if built_with is None:
+        # Networks pickled before build_options existed: the options they were built with are unknown.
+        given = [key for key in NETWORK_BUILD_KEYS if key in data]
+        if not given:
+            return []
+        return ["The cached network was built before REQreate recorded network options, so "
+                + ", ".join(given) + " in this configuration may not match it and will not be applied. " + rebuild]
+
+    requested = network_build_options(**network_options)
+    different = [key for key in requested if requested[key] != built_with.get(key)]
+    if not different:
+        return []
+    details = "; ".join(f"{key}: built with {built_with.get(key)!r}, configuration asks for {requested[key]!r}"
+                        for key in different)
+    message = "The cached network does not match this configuration's network options (" + details + ")."
+    if requested['vehicle_speed_data'] == 'set' and ('vehicle_speed' in different or 'vehicle_speed_data' in different):
+        message += (" set_fixed_speed only changes the speed used for request distances here; drive travel"
+                    " times keep the speeds the network was built with.")
+    return [message + " " + rebuild]
 
 
 def _add_attribute_dependencies(GA):
@@ -124,6 +202,15 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
     with open(filename_json, 'rb') as f:   # will close() when we leave this block
         data = json.load(f)
 
+    # Check the whole file against the bundled schema before any download or generation, so a
+    # mistyped key or value fails here with every problem listed, not hours later or silently.
+    errors = validate_config(data)
+    if errors:
+        raise ValueError(
+            "configuration " + filename_json + " does not match the REQreate schema:\n  "
+            + "\n  ".join(errors)
+        )
+
     # Initialize logger
     if 'network' in data:
         place_name = data['network']
@@ -144,93 +231,23 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
         pickle_dir = os.path.join(save_dir, 'pickle')
         network_class_file = pickle_dir+'/'+place_name+'.network.class.pkl'
 
+        network_options = _requested_network_options(data)
 
         if Path(network_class_file).is_file():
 
             inst = Instance(folder_to_network=place_name)
             logger.success('Loaded existing network from cache')
-            
-            
-            if 'set_fixed_speed' in data:
 
-                vehicle_speed_data = "set"
-                if 'vehicle_speed_data_unit' in data['set_fixed_speed']:
-                    mult = get_multiplier_speed_unit(data['set_fixed_speed']['vehicle_speed_data_unit'])
+            for warning in _cached_network_warnings(inst.network, data, network_options, network_class_file):
+                logger.warning(warning)
 
-                    sunit = data['set_fixed_speed']['vehicle_speed_data_unit']
-                    if (sunit != 'kmh') and (sunit != 'mps') and (sunit != 'miph'):
-                        raise ValueError('vehicle_speed_data_unit must be mps, kmh or miph')
-
-                    if not (isinstance(data['set_fixed_speed']['vehicle_speed_data'], (int, float))): 
-                        raise TypeError('value for vehicle_speed_data speed must be a number (integer, float)')
-
-                    if data['set_fixed_speed']['vehicle_speed_data'] < 0:
-                        raise TypeError('negative number is not allowed for type speed')
-
-                    vehicle_speed = data['set_fixed_speed']['vehicle_speed_data']
-                    inst.network.vehicle_speed = vehicle_speed*mult
-                    logger.info(f"Vehicle speed: {inst.network.vehicle_speed:.2f} m/s")
-            
+            if network_options['vehicle_speed_data'] == 'set' and 'vehicle_speed_data_unit' in data['set_fixed_speed']:
+                inst.network.vehicle_speed = network_options['vehicle_speed']
+                logger.info(f"Vehicle speed: {inst.network.vehicle_speed:.2f} m/s")
             
         else:
 
-            if 'get_fixed_lines' in data:
-                get_fixed_lines = data['get_fixed_lines']
-            else:
-                get_fixed_lines = None
-
-            if 'max_speed_factor' in data:
-                max_speed_factor = data['max_speed_factor']
-            else:
-                max_speed_factor = 0.5
-
-            vehicle_speed = 0
-            if 'set_fixed_speed' in data:
-
-                vehicle_speed_data = "set"
-                if 'vehicle_speed_data_unit' in data['set_fixed_speed']:
-                    mult = get_multiplier_speed_unit(data['set_fixed_speed']['vehicle_speed_data_unit'])
-
-                    sunit = data['set_fixed_speed']['vehicle_speed_data_unit']
-                    if (sunit != 'kmh') and (sunit != 'mps') and (sunit != 'miph'):
-                        raise ValueError('vehicle_speed_data_unit must be mps, kmh or miph')
-
-                    if not (isinstance(data['set_fixed_speed']['vehicle_speed_data'], (int, float))): 
-                        raise TypeError('value for vehicle_speed_data speed must be a number (integer, float)')
-
-                    if data['set_fixed_speed']['vehicle_speed_data'] < 0:
-                        raise TypeError('negative number is not allowed for type speed')
-
-                    vehicle_speed = data['set_fixed_speed']['vehicle_speed_data']
-                    vehicle_speed = vehicle_speed*mult
-                
-            else:
-                vehicle_speed_data = "max"
-                vehicle_speed = None
-
-            if 'point' in data:
-                graph_from_point = True 
-                lon = data['point']['lon']
-                lat = data['point']['lat']
-                dist = data['dist']
-            else:
-                graph_from_point = False
-                lon = -1
-                lat = -1
-                dist = -1
-
-            point = (lon, lat) if graph_from_point else None
-            network = build_network(
-                place_name,
-                point=point,
-                dist=dist if graph_from_point else None,
-                get_fixed_lines=get_fixed_lines,
-                max_speed_factor=max_speed_factor,
-                vehicle_speed_data=vehicle_speed_data,
-                vehicle_speed=vehicle_speed,
-                exclude_places=data.get('exclude_places'),
-                areas=data.get('areas'),
-            )
+            network = build_network(place_name, **network_options)
 
             inst = Instance(folder_to_network=place_name)
 
@@ -1057,7 +1074,7 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
 
                 else:
                     if len(attribute['weights']) < size_all_values:  
-                        raise ValueError('size of weights list for '+att+' do not match')
+                        raise ValueError('size of weights list for '+name+' do not match')
 
             if name == 'time_stamp':
                 

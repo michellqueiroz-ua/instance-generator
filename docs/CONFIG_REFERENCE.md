@@ -2,6 +2,10 @@
 
 This reference describes the configuration paths implemented by `REQreate/input_json.py` and `REQreate/passenger_requests.py`, and calls out spellings that occur in example files but are not accepted by that parser. Configurations are JSON objects. The parser requires `network` and `attributes`; in practice, include `problem` and `requests` as well.
 
+Before generating, `input_json` checks the whole file against the bundled JSON Schema (`REQreate/schema/config.schema.json`) and stops with every mismatch listed; unknown top-level keys are rejected. Check a file on its own with `python -m REQreate.config_schema path/to/config.json`.
+
+Network options (`point`/`dist`, `areas`, `exclude_places`, `get_fixed_lines`, `max_speed_factor`, `set_fixed_speed`) only take effect when the network is built. When `<network>/pickle/<network>.network.class.pkl` already exists it is reused as is, and the log warns about any of these options the cached network was not built with; delete the pickle to rebuild.
+
 ## Top-level keys
 
 | Key | Meaning and default |
