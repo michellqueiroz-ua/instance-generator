@@ -1023,7 +1023,7 @@ if __name__ == '__main__':
 
                         else:
                             if len(attribute['weights']) < size_all_values:  
-                                raise ValueError('size of weights list for '+att+' do not match')
+                                raise ValueError('size of weights list for '+name+' do not match')
 
                     if name == 'time_stamp':
                         

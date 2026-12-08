@@ -14,12 +14,12 @@ description: Directed graph of request attributes; topological order decides dra
 
 ## Why this shape
 
-Attributes can be expressions over other attributes, so they must be drawn in dependency order: `inst.sorted_attributes = list(nx.topological_sort(GA))` (`input_json.py:1114`).
+Attributes can be expressions over other attributes, so they must be drawn in dependency order: `inst.sorted_attributes = list(nx.topological_sort(GA))` (`input_json.py:1131`).
 
 ## Shape
 
-- Created at `input_json.py:661`, filled from `attributes` (`:683` onward), with pdfs, constraints, expressions and `dynamism` stored as node data (`:1018-1020`).
-- `_add_attribute_dependencies` (`:72`) adds edges for expressions, constraints and `distance_decay_m`; `stops()` and `walk()` need `max_walking`/`walk_speed` (`IMPLICIT_ATTRIBUTES`, `:66`).
+- Created at `input_json.py:678`, filled from `attributes` (`:700` onward), with pdfs, constraints, expressions and `dynamism` stored as node data (`:1035-1037`).
+- `_add_attribute_dependencies` (`:150`) adds edges for expressions, constraints and `distance_decay_m`; `stops()` and `walk()` need `max_walking`/`walk_speed` (`IMPLICIT_ATTRIBUTES`, `:67`).
 - A cycle makes `topological_sort` raise.
 
 ## Connected to

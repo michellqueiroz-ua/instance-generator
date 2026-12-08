@@ -18,16 +18,16 @@ Zones let a config say "more demand here" (uneven demand, POI density, distance 
 
 ## Shape
 
-- Grid: `divide_network_grid(rows, columns, ...)` (`network_class.py:374`), called with 10x10 at `retrieve_network.py:395`; saved to `<place>/csv/<place>.zones.csv`.
-- Named zones from config `places`: `add_new_zone` (`network_class.py:487`, called at `input_json.py:405`).
+- Grid: `divide_network_grid(rows, columns, ...)` (`network_class.py:375`), called with 10x10 at `retrieve_network.py:432`; saved to `<place>/csv/<place>.zones.csv`.
+- Named zones from config `places`: `add_new_zone` (`network_class.py:488`, called at `input_json.py:422`).
 - Stations per zone: `_stations_in_zones` (`network_class.py:23`).
-- Ghost: `retrieve_zones.py` is imported at `retrieve_network.py:63` but never called.
+- The older bounding-box zoning is archived in `legacy/retrieve_zones.py`.
 
 ## Connected to
 
 - **owned-by:** [Network](network.md)
 - **joins:** [POIs](pois.md) (`density_pois`), [bus stations](bus-stations.md)
-- **looks-like-but-is-not:** `retrieve_zones.retrieve_zones`, an older bounding-box zoning that is no longer used
+- **looks-like-but-is-not:** `legacy/retrieve_zones.py`, an older bounding-box zoning
 
 ## If you change this
 

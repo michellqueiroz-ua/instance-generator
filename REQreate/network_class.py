@@ -354,7 +354,8 @@ class Network:
         self.zones.loc[zone_id, 'dist_lat'] = dist_lat
         self.zones.loc[zone_id, 'dist_lon'] = dist_lon
         earth_radius = 6371009  # meters
-        
+
+        zone = self.zones.loc[zone_id]
         lat = zone['center_point_y']
         lng = zone['center_point_x']
 
@@ -369,7 +370,7 @@ class Network:
         polygon = Polygon([(west, south), (east, south), (east, north), (west, north)])
 
         #updates the polygon. used to generate coordinates within the zone
-        self.zones.loc[index, 'polygon'] = polygon
+        self.zones.loc[zone_id, 'polygon'] = polygon
 
     def divide_network_grid(self, rows, columns, save_dir, output_folder_base):
 

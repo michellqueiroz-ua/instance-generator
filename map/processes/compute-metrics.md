@@ -21,8 +21,8 @@ Measuring at generation time keys features by the final file name, so later ISA 
 
 ## Steps
 
-1. For each property in `inst.instance_filename` that is in `inst.properties` (`REQreate/input_json.py:1241-1260`): `dynamism2` (`:1248`), `urgency` (`:1253`), `geographic_dispersion` (`:1259`).
-2. `export_generated_instance_features` (`:1274-1278`); failures only print a warning (`REQreate/isa_features_hook.py:114-117`).
+1. For each property in `inst.instance_filename` that is in `inst.properties` (`REQreate/input_json.py:1258-1277`): `dynamism2` (`:1265`), `urgency` (`:1270`), `geographic_dispersion` (`:1276`).
+2. `export_generated_instance_features` (`:1291-1295`); failures only print a warning (`REQreate/isa_features_hook.py:114-117`).
 
 ## If you change this
 

@@ -3,3 +3,4 @@
 
 - [Instance files](instance-files.md) - json_format, csv_format and pickle outputs of a generation, and how they are named (verified)
 - [Map attribution](map-attribution.md) - Adds the OpenStreetMap ODbL credit to every saved map image (verified)
+- [Solver utils](solver-utils.md) - Compiles and runs the optional C++ MDHODBRP-P solver on instance files; not part of the app (verified)

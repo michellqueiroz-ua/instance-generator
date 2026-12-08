@@ -18,9 +18,9 @@ Schools and hospitals are destinations for SBRP and patient transport, so they a
 
 ## Shape
 
-- Schools: `retrieve_schools` (`retrieve_schools.py:11`), called at `retrieve_network.py:399`. Hospitals: `retrieve_hospitals` (`retrieve_hospitals.py:26`), called at `:405`; `hospital_lookups` (`:12`) resolves names from configs.
+- Schools: `retrieve_schools` (`retrieve_schools.py:11`), called at `retrieve_network.py:436`. Hospitals: `retrieve_hospitals` (`retrieve_hospitals.py:26`), called at `:405`; `hospital_lookups` (`:12`) resolves names from configs.
 - POI density: `add_poi_density` (`rank_model.py:49`) calls `get_POIs_matrix_csv` (`retrieve_POIs.py:48`); zone probabilities: `add_zone_probabilities` (`rank_model.py:62`).
-- Triggered from `input_json.py:1086-1111`, which then re-pickles the network.
+- Triggered from `input_json.py:1103-1128`, which then re-pickles the network.
 
 ## Connected to
 
