@@ -2,7 +2,7 @@
 # Processes
 
 - [Build a network](build-network.md) - place name to OSM download to a pickled Network (verified)
-- [Compute metrics](compute-metrics.md) - dynamism, urgency, dispersion and ISA features on a generated instance (verified)
+- [Compute metrics](compute-metrics.md) - ISA features per generated instance; the file-name metrics are disabled (verified)
 - [Generate an instance](generate-instance.md) - config JSON through input_json to instance files on disk (verified)
 - [Generate requests](generate-requests.md) - Instance.generate_requests drawing requests per replica (verified)
 - [Run from the app](run-from-app.md) - desktop app queues a job that runs reqreate generate (verified)

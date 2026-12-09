@@ -21,7 +21,7 @@ Building takes minutes to hours and needs OSM access, so it is done once and cac
 
 ## Steps
 
-1. Entry: `reqreate network` (`REQreate/cli.py:118`) or `input_json` when no pickle exists (`REQreate/input_json.py:248-250`); both call `build_network` (`REQreate/retrieve_network.py:188`).
+1. Entry: `reqreate network` (`REQreate/cli.py:118`) or `input_json` when no pickle exists (`REQreate/input_json.py:252-254`); both call `build_network` (`REQreate/retrieve_network.py:188`).
 2. Polygon from place/areas/point, minus exclusions; walk and drive graphs, largest strongly connected component (`retrieve_network.py:330-367`).
 3. Edge travel times from max speeds or a fixed speed (`:379-417`).
 4. Bus stops (`:372`), `Network(...)` (`:420`), 10x10 zone grid (`:432`), schools (`:436`), hospitals (`:442`).

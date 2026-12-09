@@ -14,22 +14,22 @@ Degree of dynamism: how spread out request time stamps are over the horizon, in 
 
 ## Why this shape
 
-It is a target in configs (`time_stamp.dynamism`) and also a measured property in file names, so the same `_rho` (`dynamism.py:12`) serves both.
+It is a target in configs (`time_stamp.dynamism`); the fit and the measure share `_rho` (`dynamism.py:12`) so the fitted level is the measured level.
 
 ## Shape
 
 - Measure: `dynamism(list, ed, ld)` (`:54`), `dynamism2(dataframe, ed, ld)` (`:62`).
 - Fit: `fit_dynamism(num_requests, ed, ld, target, draw)` (`:72`), a bounded bisection, used by `passenger_requests.py:973-990`.
 - Known history: before PR 114, targets 2-99 produced 100% dynamism; target 1 looped forever. Whole-second stamps cap the reachable level when requests outnumber seconds.
-- Measured for file names at `input_json.py:1265`.
+- `dynamism2` was used for file names at `input_json.py:1269`, which is inside a disabled string block; at runtime only the fit is used.
 
 ## Connected to
 
-- **joins:** [passenger request](../requests/passenger-request.md) time stamps, [instance files](../outputs/instance-files.md) names
+- **joins:** [passenger request](../requests/passenger-request.md) time stamps, [ISA features](isa-features.md)
 
 ## If you change this
 
-- **Hits:** time stamps of every config with a dynamism target, and file names that include dynamism.
+- **Hits:** time stamps of every config with a dynamism target.
 - **Does not hit:** locations or stops.
 
 ## Surfaces

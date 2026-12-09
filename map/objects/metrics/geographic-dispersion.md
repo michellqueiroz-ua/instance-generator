@@ -14,12 +14,12 @@ Geographic dispersion `gd = mu + omega` of an instance CSV.
 
 ## Why this shape
 
-Measures how far apart simultaneous requests are, so instance families can be compared. A binary search over sorted times replaced the all-pairs scan with identical results (PR 113).
+Measures how far apart simultaneous requests are, so instance families can be compared. Generation no longer calls it. A binary search over sorted times replaced the all-pairs scan with identical results (PR 113).
 
 ## Shape
 
 - `geographic_dispersion(inst, problem, filename1)` (`geographic_dispersion.py:44`) reads `<place>/csv_format/<file>`.
-- Called for file names at `input_json.py:1276`.
+- Its call for file names at `input_json.py:1280` is inside a disabled string block, so generation does not compute it.
 - Name collision: `syn_instances_literature.py:25` defines a different `geographic_dispersion(inst1)`.
 
 ## Connected to
@@ -29,7 +29,7 @@ Measures how far apart simultaneous requests are, so instance families can be co
 
 ## If you change this
 
-- **Hits:** file names that include dispersion; `tests/test_dispersion_speedups.py`.
+- **Hits:** `tests/test_dispersion_speedups.py` and callers outside generation.
 - **Does not hit:** generation itself.
 
 ## Surfaces

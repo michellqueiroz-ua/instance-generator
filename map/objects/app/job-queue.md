@@ -14,7 +14,7 @@ description: Persistent single-worker queue running reqreate jobs as subprocesse
 
 ## Why this shape
 
-Generation can take hours and must survive closing the window; jobs are JSON files on disk so the queue resumes after a restart.
+Generation can take hours, so it runs outside the window's thread. Jobs are JSON files on disk, so the list survives a restart, but work does not continue: closing the app stops the running subprocess (`close`, `job_queue.py:216-220`), the next start marks it `interrupted` and holds saved queued jobs paused until Resume (`:60-68`, `:149`).
 
 ## Shape
 

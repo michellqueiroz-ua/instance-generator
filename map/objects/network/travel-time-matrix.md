@@ -18,7 +18,7 @@ Solvers need station-to-station times. Writing them with the instance means the 
 
 ## Shape
 
-- Config key read at `input_json.py:680`.
+- Config key read at `input_json.py:684`.
 - Written to `<place>/travel_time_matrix/travel_time_matrix_<name>_<replica>.csv` and into the JSON (`passenger_requests.py:1182-1194`); optional graphml when the `graphml` parameter is true (`:1198-1234`).
 - Also read by the [servable window](../metrics/servable-window.md) as the station time source (`servable_window.py:47`).
 - Leftover: `make_travel_time_matrix.py` is a script hardcoded to Diest, Belgium (`make_travel_time_matrix.py:20`).

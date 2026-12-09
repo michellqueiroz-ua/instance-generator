@@ -26,7 +26,7 @@ Every drive ETA comes from `travel_time`, so this is where fleet speed assumptio
 
 - **owned-by:** [Network](network.md) `G_drive` edges
 - **joins:** [distance matrix](distance-matrix.md) (drive travel_time)
-- **looks-like-but-is-not:** `set_fixed_speed` on a cached network, which only sets `inst.network.vehicle_speed` and does not recompute edges (`input_json.py:244-246`); `input_json` warns about it
+- **looks-like-but-is-not:** `set_fixed_speed` on a cached network, which only sets `inst.network.vehicle_speed` and does not recompute edges (`input_json.py:248-250`); `input_json` warns about it
 
 ## If you change this
 

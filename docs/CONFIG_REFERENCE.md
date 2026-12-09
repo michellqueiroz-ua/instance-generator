@@ -4,7 +4,7 @@ This reference describes the configuration paths implemented by `REQreate/input_
 
 Before generating, `input_json` checks the whole file against the bundled JSON Schema (`REQreate/schema/config.schema.json`) and stops with every mismatch listed; unknown top-level keys are rejected. Check a file on its own with `python -m REQreate.config_schema path/to/config.json`.
 
-Network options (`point`/`dist`, `areas`, `exclude_places`, `get_fixed_lines`, `max_speed_factor`, `set_fixed_speed`) only take effect when the network is built. When `<network>/pickle/<network>.network.class.pkl` already exists it is reused as is, and the log warns about any of these options the cached network was not built with; delete the pickle to rebuild.
+Network options (`point`/`dist`, `areas`, `exclude_places`, `get_fixed_lines`, `max_speed_factor`, `set_fixed_speed`) only take effect when the network is built. When `<network>/pickle/<network>.network.class.pkl` already exists it is reused as is, and the log warns about any of these options the cached network was not built with. To rebuild, delete both `<network>/pickle/` and `<network>/csv/`: the stations, schools, hospitals, zones and POIs CSVs there are read back when present, so deleting only the pickle rebuilds on the old area's stops and node ids. Generated instances (`json_format/`, `csv_format/`) are not in those folders.
 
 ## Top-level keys
 

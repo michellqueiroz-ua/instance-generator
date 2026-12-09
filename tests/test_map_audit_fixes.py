@@ -52,11 +52,12 @@ class CachedNetworkWarningTests(unittest.TestCase):
     def test_different_options_are_named(self):
         data = {"network": "Test City", "max_speed_factor": 0.8, "get_fixed_lines": "osm"}
         options = _requested_network_options(data)
-        warnings = _cached_network_warnings(_built(max_speed_factor=0.6), data, options, "x.pkl")
+        pickle_path = os.path.join("City", "pickle", "City.network.class.pkl")
+        warnings = _cached_network_warnings(_built(max_speed_factor=0.6), data, options, pickle_path)
         self.assertEqual(len(warnings), 1)
         self.assertIn("max_speed_factor: built with 0.6", warnings[0])
         self.assertIn("get_fixed_lines", warnings[0])
-        self.assertIn("Delete x.pkl", warnings[0])
+        self.assertIn(os.path.join("City", "pickle") + " and " + os.path.join("City", "csv"), warnings[0])
 
     def test_fixed_speed_warning_explains_what_still_applies(self):
         data = {"network": "Test City",
