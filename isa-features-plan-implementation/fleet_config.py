@@ -2,7 +2,7 @@
 fleet_config.py — fleet inputs for features 11-14 (ISA-HODBRP)
 
 REQreate instances describe demand only: there is no fleet anywhere in the
-generated JSON/CSV.  The fleet is a solver input (``solver_utils.SolverConfig``:
+generated JSON/CSV.  The fleet is a solver input (``REQreate.solver_utils.SolverConfig``:
 ``type_vehicles``, ``number_vehicles1..3``, ``capacity_vehicles``), so without
 it ``capacity_cv`` and ``request_vehicle_ratio`` are NaN on every instance and
 MATILDA drops them.
