@@ -3,7 +3,7 @@ type: object
 cluster: requests
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/invariants.py
 description: Rules every generated request must satisfy; checked in tests, not during generation
 ---

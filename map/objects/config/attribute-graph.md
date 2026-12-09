@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/input_json.py
 description: Directed graph of request attributes; topological order decides draw order
 ---

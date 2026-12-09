@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 consumes: [../objects/requests/passenger-request.md]
 produces: [../objects/metrics/isa-features.md]
 description: ISA features per generated instance; the file-name metrics are disabled

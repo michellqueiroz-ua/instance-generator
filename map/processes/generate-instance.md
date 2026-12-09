@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 consumes: [../objects/config/instance-config.md, ../objects/network/network.md]
 produces: [../objects/outputs/instance-files.md]
 description: config JSON through input_json to instance files on disk

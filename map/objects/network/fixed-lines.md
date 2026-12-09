@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/fixed_lines.py
 description: Public-transport fixed lines (OSM or DECONET) for ODBRPFL instances
 ---

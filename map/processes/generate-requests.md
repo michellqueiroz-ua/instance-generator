@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 consumes: [../objects/config/instance.md, ../objects/config/attribute-graph.md]
 produces: [../objects/requests/passenger-request.md]
 description: Instance.generate_requests drawing requests per replica

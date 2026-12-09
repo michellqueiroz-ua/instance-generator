@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/rank_model.py
 description: Schools, hospitals and POI density per zone; POIs only downloaded when a config needs them
 ---
