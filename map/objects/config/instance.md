@@ -19,7 +19,7 @@ It keeps the network and the parsed config together so request generation takes 
 ## Shape
 
 - `__init__(folder_to_network)` loads `<place>/pickle/<place>.network.class.pkl` into `self.network` (`instance_class.py:23-43`), so a network must exist first.
-- Fields: `seed`, `increment_seed`, `parameters` (dict), `properties = ['dynamism', 'urgency', 'geographic_dispersion']` (`:85-90`), plus many interval fields set by `input_json`.
+- Fields: `seed`, `increment_seed`, `parameters` (dict), `properties = ['dynamism', 'urgency', 'geographic_dispersion']` (`:90`; only read by the disabled naming block in `input_json.py:1264-1282`), plus many interval fields set by `input_json`.
 - `set_problem_type` accepts ODBRP, ODBRPFL, SBRP, DARP (`:97`).
 - `generate_requests` loops replicas, bumping `seed` by `increment_seed` each time, and calls `_generate_requests` (`:116-122`).
 

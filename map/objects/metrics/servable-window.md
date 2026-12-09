@@ -20,7 +20,7 @@ Optional widening of `latest_arrival` so every request can be served from some o
 
 - `station_time_source(network, ttm_dir)` (`:47`) picks the station time function.
 - `widen_unservable_latest_arrival(requests, station_time, margin_s)` (`:70`) edits requests in place.
-- On only when the config sets `servable_latest_arrival_margin` (`input_json.py:693-698`); applied at `passenger_requests.py:1100-1105`.
+- On only when the config sets `servable_latest_arrival_margin` (`input_json.py:697-702`); applied at `passenger_requests.py:1100-1105`.
 - Replaces the post-generation script `isa_set/fix_unservable.py`.
 
 ## Connected to

@@ -5,7 +5,7 @@ universe: live
 status: verified
 verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/urgency.py
-description: Mean and spread of latest_departure minus time_stamp over dynamic requests
+description: Mean and spread of latest_departure minus time_stamp; not called by generation
 ---
 
 # Urgency
@@ -14,20 +14,20 @@ Urgency: mean and standard deviation of `latest_departure - time_stamp` over req
 
 ## Why this shape
 
-Measures how much notice a dynamic request gives; used in instance names.
+Measures how much notice a dynamic request gives. A library function: generation no longer calls it.
 
 ## Shape
 
 - `urgency(df)` (`urgency.py:9`).
-- Called for file names at `input_json.py:1270`.
+- Its only call, for file names at `input_json.py:1274`, is inside a disabled string block.
 
 ## Connected to
 
-- **joins:** [instance files](../outputs/instance-files.md) names
+- **joins:** nothing at runtime
 
 ## If you change this
 
-- **Hits:** file names that include urgency.
+- **Hits:** callers outside generation only (none in the repo).
 - **Does not hit:** generation itself.
 
 ## Surfaces

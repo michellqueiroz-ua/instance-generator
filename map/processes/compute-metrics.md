@@ -4,16 +4,16 @@ status: verified
 verified: 2026-12-08 @ 0b74f1d
 consumes: [../objects/requests/passenger-request.md]
 produces: [../objects/metrics/isa-features.md]
-description: dynamism, urgency, dispersion and ISA features on a generated instance
+description: ISA features per generated instance; the file-name metrics are disabled
 ---
 
 # Compute metrics
 
-Measure each generated instance: properties that go into its file name, and ISA features that go into features.csv.
+Measure each generated instance for the ISA chapter: 21 features into features.csv.
 
 ## Input → Movement → Output
 
-Input is a replica's CSV and JSON. Dynamism, urgency and geographic dispersion are measured when listed in `instance_filename`, and the 21 ISA features are computed. Output is the final CSV name and a row in features.csv.
+Input is a replica's JSON, after its CSV is renamed. The 21 ISA features are computed and appended to features.csv, keyed by the CSV name. Dynamism, urgency and geographic dispersion are not measured here: the loop that once put them in file names (`REQreate/input_json.py:1264-1282`) is a disabled string.
 
 ## Why this shape
 
@@ -21,12 +21,12 @@ Measuring at generation time keys features by the final file name, so later ISA 
 
 ## Steps
 
-1. For each property in `inst.instance_filename` that is in `inst.properties` (`REQreate/input_json.py:1258-1277`): `dynamism2` (`:1265`), `urgency` (`:1270`), `geographic_dispersion` (`:1276`).
-2. `export_generated_instance_features` (`:1291-1295`); failures only print a warning (`REQreate/isa_features_hook.py:114-117`).
+1. `export_generated_instance_features` (`REQreate/input_json.py:1295-1299`) after the rename (`:1288-1293`).
+2. Failures only print a warning (`REQreate/isa_features_hook.py:114-117`).
 
 ## If you change this
 
-- **Hits:** file names (and so `--skip-existing`), features.csv and the ISA pipeline.
+- **Hits:** features.csv and the ISA pipeline. Re-enabling the disabled naming block would change file names, and so `--skip-existing`, app discovery and features.csv keys.
 - **Does not hit:** request values.
 
 ## Surfaces
@@ -38,5 +38,5 @@ Measuring at generation time keys features by the final file name, so later ISA 
 
 ## See
 
-- Objects: [dynamism](../objects/metrics/dynamism.md), [urgency](../objects/metrics/urgency.md), [geographic dispersion](../objects/metrics/geographic-dispersion.md), [ISA features](../objects/metrics/isa-features.md)
+- Objects: [ISA features](../objects/metrics/isa-features.md), [instance files](../objects/outputs/instance-files.md)
 - Source: `REQreate/input_json.py`

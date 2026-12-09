@@ -122,8 +122,12 @@ def _cached_network_warnings(network, data, network_options, network_class_file)
 
     A cached network is never rebuilt, so these options would otherwise be ignored without a word.
     """
-    rebuild = ("Delete " + network_class_file + " (or use another network name) to rebuild the network "
-               "with this configuration's options.")
+    # The network-derived CSVs (stations, schools, hospitals, zones, POIs) are read back when present,
+    # so deleting only the pickle would rebuild on top of the old area's stops and node ids.
+    network_folder = os.path.dirname(os.path.dirname(network_class_file))
+    rebuild = ("To rebuild the network with this configuration's options, delete "
+               + os.path.join(network_folder, 'pickle') + " and " + os.path.join(network_folder, 'csv')
+               + " (generated instances live elsewhere), or use another network name or working directory.")
     built_with = getattr(network, 'build_options', None)
 
     if built_with is None:

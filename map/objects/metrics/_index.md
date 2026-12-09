@@ -5,4 +5,4 @@
 - [Geographic dispersion](geographic-dispersion.md) - Spatial spread of simultaneous requests (Queiroz, Lucas and Sorensen 2024, 5.4) (verified)
 - [ISA features hook](isa-features.md) - Appends 21 ISA features per generated instance to features.csv; skips quietly on failure (verified)
 - [Servable window](servable-window.md) - Widens latest_arrival when no station pair can meet it, before files are written (verified)
-- [Urgency](urgency.md) - Mean and spread of latest_departure minus time_stamp over dynamic requests (verified)
+- [Urgency](urgency.md) - Mean and spread of latest_departure minus time_stamp; not called by generation (verified)

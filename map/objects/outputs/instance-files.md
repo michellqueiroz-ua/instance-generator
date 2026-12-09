@@ -5,7 +5,7 @@ universe: live
 status: verified
 verified: 2026-12-08 @ 0b74f1d
 entity: REQreate/output_files.py
-description: json_format, csv_format and pickle outputs of a generation, and how they are named
+description: json_format, csv_format and pickle outputs of a generation, named <config>_<replica>
 ---
 
 # Instance files
@@ -19,9 +19,9 @@ JSON keeps everything; CSV is the column order the C++ ODBRP solver parser expec
 ## Shape
 
 - JSON: `<place>/json_format/<folder>/<config>_<n>.json` (`passenger_requests.py:1266`).
-- CSV: `JsonConverter.convert_normal` (`output_files.py:102`) writes `<place>/csv_format/<folder>/...csv` (`input_json.py:1253-1255`); ODBRP uses a fixed column order (`output_files.py:109-158`).
-- Renamed to `<config>_<replica>.csv` (`input_json.py:1284-1289`); `instance_filename` keys and properties feed the name (`:1134-1152`, `:1258-1277`).
-- Pickles: `<place>/pickle/<name>.param.class.pkl` and the network pickle (`input_json.py:1156-1185`).
+- CSV: `JsonConverter.convert_normal` (`output_files.py:102`) writes `<place>/csv_format/<folder>/...csv` (`input_json.py:1257-1259`); ODBRP uses a fixed column order (`output_files.py:109-158`).
+- Renamed to `<config>_<replica>.csv` (`input_json.py:1288-1293`). `instance_filename` keys name the parameters pickle and travel-time files (`:1138-1156`); the code that put dynamism, urgency and dispersion into CSV names (`:1264-1282`) is a disabled string.
+- Pickles: `<place>/pickle/<name>.param.class.pkl` (`input_json.py:1160-1162`) and the network pickle (see [Network](../network/network.md)).
 - Leftover: `json_to_csv.py` is a script hardcoded to Chicago (`json_to_csv.py:66`) and duplicates the unit helpers in `input_json.py:33-61`.
 
 ## Connected to

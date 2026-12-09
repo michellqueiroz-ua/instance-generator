@@ -17,7 +17,7 @@ Input is the New instance (or Networks) form. The app builds and saves a config,
 
 ## Why this shape
 
-Running through the CLI in a subprocess keeps the window responsive, lets jobs survive a restart, and guarantees the app and the CLI produce the same output.
+Running through the CLI in a subprocess keeps the window responsive and guarantees the app and the CLI produce the same output. Job records persist on disk, but closing the app stops a running job; after a restart it shows as interrupted and queued jobs wait for Resume (`REQreate/webapp/job_queue.py:60-68`).
 
 ## Steps
 

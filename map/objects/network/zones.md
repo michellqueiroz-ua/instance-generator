@@ -19,7 +19,7 @@ Zones let a config say "more demand here" (uneven demand, POI density, distance 
 ## Shape
 
 - Grid: `divide_network_grid(rows, columns, ...)` (`network_class.py:375`), called with 10x10 at `retrieve_network.py:432`; saved to `<place>/csv/<place>.zones.csv`.
-- Named zones from config `places`: `add_new_zone` (`network_class.py:488`, called at `input_json.py:422`).
+- Named zones from config `places`: `add_new_zone` (`network_class.py:488`, called at `input_json.py:426`).
 - Stations per zone: `_stations_in_zones` (`network_class.py:23`).
 - The older bounding-box zoning is archived in `legacy/retrieve_zones.py`.
 
