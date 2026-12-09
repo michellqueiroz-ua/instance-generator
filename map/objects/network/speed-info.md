@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/speed_info.py
 description: Turns OSM maxspeed tags into edge travel_time on the drive graph
 ---

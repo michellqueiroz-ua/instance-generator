@@ -1,7 +1,7 @@
 ---
 type: process
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 consumes: [../objects/app/app-core.md]
 produces: [../objects/app/job-queue.md]
 description: desktop app queues a job that runs reqreate generate

@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/compute_distance_matrix.py
 description: Lazy shortest-path matrices (walk length, drive time, drive length) computed per origin row
 ---

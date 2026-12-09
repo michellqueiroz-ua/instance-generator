@@ -3,7 +3,7 @@ type: object
 cluster: metrics
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/servable_window.py
 description: Widens latest_arrival when no station pair can meet it, before files are written
 ---

@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: live
 status: verified
-verified: 2026-12-08 @ 0b74f1d
+verified: 2026-12-09 @ 5ec87df
 entity: REQreate/cli.py
 description: The reqreate command: app, generate (file or folder), network
 ---
