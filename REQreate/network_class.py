@@ -252,7 +252,7 @@ class Network:
         returns random coordinate within the polygon bounds
         '''
         minx, miny, maxx, maxy = polygon.bounds
-        rng = np.random.default_rng(int(seed_coord) % (2**32))
+        rng = np.random.default_rng(int(seed_coord) % (2**64))
         counter = 0
         number = 1
         while counter < number:
@@ -275,7 +275,7 @@ class Network:
         returns random coordinate within the circle bounds
         '''
         earth_radius = 6371009  # meters
-        rng = np.random.default_rng(int(seed_coord) % (2**32))
+        rng = np.random.default_rng(int(seed_coord) % (2**64))
         counter = 0
         number = 1
         while counter < 1000:
@@ -314,7 +314,7 @@ class Network:
 
         counter = 0
         number = 1
-        rng = np.random.default_rng(int(seed_coord) % (2**32))
+        rng = np.random.default_rng(int(seed_coord) % (2**64))
         while counter < 1000:
             degree = int(rng.integers(0, 361))
             brng = math.radians(degree)

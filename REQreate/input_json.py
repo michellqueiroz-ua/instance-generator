@@ -11,6 +11,7 @@ import pandas as pd
 import pickle
 
 from .instance_class import Instance
+from .replicate_names import split_replicate_filename
 from .parameters_class import Parameters
 from .output_files import JsonConverter
 from pathlib import Path
@@ -29,6 +30,7 @@ from .geographic_dispersion import geographic_dispersion
 from .logger_utils import init_logger
 from .isa_features_hook import export_generated_instance_features
 from .map_attribution import save_attributed_graph
+
 
 def get_multiplier_time_unit(time_unit):
 
@@ -1228,22 +1230,14 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
 
     os.makedirs(save_dir_csv+'/'+base_save_folder_name, exist_ok=True)
 
-    replicate_num = 1
-    for instance in os.listdir(os.path.join(inst.save_dir, 'json_format', base_save_folder_name)):
+    for instance in sorted(os.listdir(os.path.join(inst.save_dir, 'json_format', base_save_folder_name))):
         
         base_filename = inst.filename_json.replace(inst_directory, "")
-        inst_base = instance.replace(inst.save_dir+'/json_format/'+base_save_folder_name+'/', "")
-        inst_base = inst_base.replace('_1.json', "")
-        inst_base = inst_base.replace('_2.json', "")
-        inst_base = inst_base.replace('_3.json', "")
-        inst_base = inst_base.replace('_4.json', "")
-        inst_base = inst_base.replace('_5.json', "")
-        inst_base = inst_base.replace('_6.json', "")
-        inst_base = inst_base.replace('_7.json', "")
-        inst_base = inst_base.replace('_8.json', "")
-        inst_base = inst_base.replace('_9.json', "")
-        inst_base = inst_base.replace('_10.json', "")
-        inst_base = inst_base+'.json'
+        # Base name and replicate number come from the file name (<base>_<n>.json), not listdir order.
+        parsed = split_replicate_filename(instance)
+        if parsed is None:
+            continue
+        inst_base, replicate_num = parsed
                
         if (instance != ".DS_Store") and (inst_base == base_filename):
 
@@ -1298,6 +1292,5 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
                 network_graph=getattr(inst.network, 'G_drive', None),
             )
 
-            replicate_num = replicate_num + 1
 
     f.close()

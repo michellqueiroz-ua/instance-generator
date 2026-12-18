@@ -17,6 +17,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 
 from REQreate.instance_class import Instance
+from REQreate.replicate_names import split_replicate_filename
 from REQreate.parameters_class import Parameters
 from REQreate.output_files import JsonConverter
 from REQreate.output_files import output_fixed_route_network
@@ -1129,16 +1130,10 @@ if __name__ == '__main__':
                     
                     #inst1 = pd.read_csv(os.path.join(save_dir_csv, output_name_csv))
 
-                    replicate_number = 1
-                    sub_string_rep = "_"+str(replicate_number)+ ".json"
-
-                    not_found = True
-                    while not_found:
-                        if sub_string_rep in instance2:
-                            not_found = False
-                        else:
-                            replicate_number = replicate_number + 1
-                            sub_string_rep = "_"+str(replicate_number)+ ".json"
+                    parsed = split_replicate_filename(instance2)
+                    if parsed is None:
+                        continue
+                    replicate_number = parsed[1]
 
                     full_final_filename = inst.filename_json.replace(inst_directory, "")
                     full_final_filename = full_final_filename.replace(".json", "")

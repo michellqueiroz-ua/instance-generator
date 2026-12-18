@@ -57,6 +57,15 @@ class SolverJobsTests(unittest.TestCase):
         self.assertEqual([(r[2], r[3]) for r in rows], [("SA", "1"), ("SA", "2"), ("GR", "1")])
         self.assertTrue(all(r[0] == "ISA_b01_i001_1_fleet1" for r in rows))
 
+    def test_budgets_replace_the_sa_rows_with_one_row_per_budget_and_seed(self):
+        jobs.main(["--batch", "1", "--work", str(self.work), "--network", "Net", "--sa-seeds", "2",
+                   "--budgets", "60,600"])
+        rows = self.rows()
+        self.assertEqual([(r[2], r[3]) for r in rows],
+                         [("SAt60", "1"), ("SAt60", "2"), ("SAt600", "1"), ("SAt600", "2"), ("GR", "1")])
+        with self.assertRaises(SystemExit):
+            jobs.main(["--batch", "1", "--work", str(self.work), "--network", "Net", "--budgets", "0"])
+
     def test_sa_variants_are_appended_after_the_standard_rows(self):
         standard = self.rows()
         jobs.main(["--batch", "1", "--work", str(self.work), "--network", "Net", "--sa-seeds", "2",

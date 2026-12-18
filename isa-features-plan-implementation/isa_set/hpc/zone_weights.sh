@@ -13,5 +13,5 @@ mkdir -p "$WORK/logs"
 bsub -J isa_zone_weights -q hpc -n 1 -R "rusage[mem=1GB]" -M 1GB -W 12:00 \
      -o "$WORK/logs/zone_weights.out" -e "$WORK/logs/zone_weights.err" \
      "module load python3/3.11.13; source $HOME/venvs/reqreate/bin/activate; cd '$WORK'; export PYTHONUNBUFFERED=1; \
-      /usr/bin/time -v python '$HERE/../zone_weights.py' --work '$WORK'"
+      /usr/bin/time -v python '$HERE/../zone_weights.py' --work '$WORK' --place '${ISA_PLACE:-Capital Region of Denmark}'"
 echo "submitted: 1 core, 1 GB, 12 h limit; follow with: tail -f '$WORK/logs/zone_weights.out'"

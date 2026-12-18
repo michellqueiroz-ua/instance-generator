@@ -83,6 +83,21 @@ class CollectBatchTests(unittest.TestCase):
         self.assertEqual(perf.loc["ISA_b01_i001_1_fleet1", "SA2000"], 1.0)  # 700 beats SA 800 and GR 1000
         self.assertAlmostEqual(perf.loc["ISA_b01_i001_1_fleet1", "SA"], 700 / 800)
 
+    def test_budget_runs_become_columns_with_their_time_limit_flag(self):
+        runs = self.work / "solver" / "batch_01" / "results"
+        for key, value in (("ISA_b01_i001_1_fleet1", 900), ("ISA_b01_i001_1_fleet2", 550)):
+            for seed in (1, 2, 3):
+                name = f"{key}_SAt60_s{seed}"
+                (runs / f"{name}.txt").write_text(result_line(value))
+                (runs / f"{name}.profile").write_text("1 0.5 90 1200\n2 61.0 95 1000\nEND 2 61.0 1\n")
+        collect_batch.main(["--batch", "1", "--work", str(self.work)])
+        perf = pd.read_csv(self.work / "results" / "perf_matrix_mean_batch_01.csv", index_col="instance")
+        self.assertEqual(list(perf.columns), ["SA", "SAt60", "GR"])
+        runs_table, _ = collect_batch.read_runs(runs)
+        hits = runs_table.set_index(["algo", "seed", "key"])["time_limit_hit"]
+        self.assertEqual(hits.loc[("SAt60", 1, "ISA_b01_i001_1_fleet1")], 1)
+        self.assertTrue(pd.isna(hits.loc[("SA", 1, "ISA_b01_i001_1_fleet1")]))
+
     def test_no_variants_ignores_sa_cap_files_so_only_sa_and_gr_remain(self):
         runs = self.work / "solver" / "batch_01" / "results"
         for seed in (1, 2, 3):  # an SA1000 probe for one key only

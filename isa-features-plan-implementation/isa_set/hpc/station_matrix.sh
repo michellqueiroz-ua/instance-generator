@@ -9,4 +9,4 @@ module load python3/3.11.13
 source "$HOME/venvs/reqreate/bin/activate" || exit 4
 cd "$WORK" || exit 5
 export PYTHONUNBUFFERED=1
-python "$HERE/../station_matrix.py" --work "$WORK"
+python "$HERE/../station_matrix.py" --work "$WORK" --network "${ISA_PLACE:-Capital Region of Denmark}"
