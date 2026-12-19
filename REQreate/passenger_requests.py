@@ -31,6 +31,7 @@ from multiprocessing import cpu_count
 import gc
 from datetime import datetime
 from .nearest import nearest_node
+from .network_class import walk_eta_formula
 from .servable_window import station_time_source, widen_unservable_latest_arrival
 from .map_attribution import add_osm_attribution
 
@@ -206,15 +207,30 @@ def _sample_scipy_dist(pdf_type, rng, loc=0.0, scale=1.0, aux=1.0, a=None):
     raise ValueError(f"Unsupported distribution type: {pdf_type!r}")
 
 
+# Seed streams for _stream_seed (one per kind of draw inside a request).
+_STREAM_REQUEST, _STREAM_ATTRIBUTE, _STREAM_LOCATION = 0, 1, 2
+
+
+def _stream_seed(base_seed, replicate_num, reqid, stream, attempt, num_requests):
+    """64-bit seed for one draw, mixed from all its keys by SeedSequence.
+
+    The old arithmetic seeds ((reqid+1)*k*(replicate+1)+...) collided across
+    replicates, e.g. request 1 of replicate 0 and request 0 of replicate 1.
+    """
+    key = [int(base_seed) % 2**32, int(replicate_num), int(reqid), int(stream), int(attempt), int(num_requests)]
+    return int(np.random.SeedSequence(key).generate_state(1, dtype=np.uint64)[0])
+
+
 def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid, method_poi, distancex, pu, do, pdfunc, loc, scale, aux, time_stamps, replicate_num, reaction_times, num_requests, zonescsv, base_seed=1):
     
     import time as time_module
     # Shift every per-request seed by the instance seed, so configs with different
     # 'seed' values get different locations and attributes. seed 1 keeps the old output.
-    seed_offset = (int(base_seed) - 1) * 1000003
     start_time = time_module.time()
     
     attributes = {}
+    # walk_model 'formula' when set (see input_json); older pickled networks have no such attribute
+    walk_factor = getattr(network, 'walk_detour_factor', None)
     feasible_data = False
     first_time = True
     # Removed debug print: print(reqid)
@@ -229,7 +245,7 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
     sorted_attributes = list(sorted_attributes)
     while not feasible_data:
         feasibility_attempts += 1
-        req_seed = (((reqid + 1) * 7919 * (replicate_num + 1)) + feasibility_attempts + num_requests + seed_offset) % 2**32
+        req_seed = _stream_seed(base_seed, replicate_num, reqid, _STREAM_REQUEST, feasibility_attempts, num_requests)
         req_rng = np.random.default_rng(req_seed)
         
         # Progress indicator for long-running requests
@@ -274,13 +290,13 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
             while (not_feasible_attribute) and (exhaustion_iterations < 100):
 
-                seed_attribute = (((reqid+1)*111*(replicate_num+1))+att_attempts+num_requests+seed_offset) % 2**32
+                seed_attribute = _stream_seed(base_seed, replicate_num, reqid, _STREAM_ATTRIBUTE, att_attempts, num_requests)
                 att_rng = np.random.default_rng(seed_attribute)
                 att_attempts += 1
                     
                 if GA.nodes[att]['type'] == 'location':
 
-                    seed_location = (((reqid+1)*1111*(replicate_num+1))+loc_attempts+num_requests+seed_offset) % 2**32
+                    seed_location = _stream_seed(base_seed, replicate_num, reqid, _STREAM_LOCATION, loc_attempts, num_requests)
                     loc_rng = np.random.default_rng(seed_location)
                     random_zone_id = -1
 
@@ -504,10 +520,9 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                         not_feasible_attribute = False
                         
                         node_drive = nearest_node(network.G_drive, point[1], point[0])
-                        node_walk = nearest_node(network.G_walk, point[1], point[0])
-
                         attributes[att+'node_drive'] = int(node_drive)
-                        attributes[att+'node_walk'] = int(node_walk)
+                        if walk_factor is None:
+                            attributes[att+'node_walk'] = int(nearest_node(network.G_walk, point[1], point[0]))
 
                         attributes[att+'zone'] = int(random_zone_id)
 
@@ -615,7 +630,9 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                             stops_walking_distance = []
 
                             if (expression[1] in attributes):
-                                node_walk = attributes[expression[1]+'node_walk']
+                                node_walk = attributes.get(expression[1]+'node_walk')
+                                lat_walk = attributes[expression[1]+'y']
+                                lon_walk = attributes[expression[1]+'x']
                             else:
                                 raise ValueError('expression '+GA.nodes[att]['expression']+' not possible to evaluate. check the parameters')
                             
@@ -641,9 +658,11 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                                     for index in stationsz:
 
-                                        osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
-
-                                        eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
+                                        if walk_factor is not None:
+                                            eta_walk = walk_eta_formula(lat_walk, lon_walk, network.bus_stations.loc[index, 'lat'], network.bus_stations.loc[index, 'lon'], attributes['walk_speed'], walk_factor)
+                                        else:
+                                            osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
+                                            eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
                                         if (eta_walk >= 0) and (eta_walk <= attributes['max_walking']):
                                             stops.append(index)
                                             stops_walking_distance.append(eta_walk)
@@ -667,13 +686,13 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                         elif expression[0] == 'walk':
 
-                            if (expression[1] in attributes) and (expression[2] in attributes):
-                                node_walk1 = attributes[expression[1]+'node_walk']
-                                node_walk2 = attributes[expression[2]+'node_walk']
-                            else:
+                            if not ((expression[1] in attributes) and (expression[2] in attributes)):
                                 raise ValueError('expression '+GA.nodes[att]['expression']+' not possible to evaluate. check the parameters')
-                            
-                            attributes[att] = network.get_eta_walk(node_walk1, node_walk2, attributes['walk_speed'])
+
+                            if walk_factor is not None:
+                                attributes[att] = walk_eta_formula(attributes[expression[1]+'y'], attributes[expression[1]+'x'], attributes[expression[2]+'y'], attributes[expression[2]+'x'], attributes['walk_speed'], walk_factor)
+                            else:
+                                attributes[att] = network.get_eta_walk(attributes[expression[1]+'node_walk'], attributes[expression[2]+'node_walk'], attributes['walk_speed'])
 
                         elif expression[0] == 'dist_drive':
 
@@ -809,8 +828,10 @@ def _generate_requests(
     aux = None 
     loc = None 
     scale = None 
-    np.random.seed(inst.seed*(replicate_num+1))
-    random.seed(inst.seed*(replicate_num+1))
+    # Global RNG per (seed, replicate); seed*(replicate+1) collided (seed 1 rep 1 == seed 2 rep 0).
+    _global_seed = int(np.random.SeedSequence([int(inst.seed) % 2**32, int(replicate_num)]).generate_state(1)[0])
+    np.random.seed(_global_seed)
+    random.seed(_global_seed)
 
     zonescsv = pd.read_csv(inst.save_dir+'/csv/'+inst.output_folder_base+'.zones.csv')
 

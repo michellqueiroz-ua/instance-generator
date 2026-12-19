@@ -39,7 +39,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import pandas as pd  # noqa: E402
 
-NAME = re.compile(r"^(?P<key>.+)_(?P<algo>SA\d*|GR)_s(?P<seed>\d+)\.txt$")
+NAME = re.compile(r"^(?P<key>.+)_(?P<algo>SAt\d+|SA\d*|GR)_s(?P<seed>\d+)\.txt$")
 # Position of each number after the instance path, as written at the end of odbrp-parallel.cpp main().
 FIELDS = {"served": 1, "third_party": 2, "avg_extra_s": 5, "avg_ratio": 6, "best_total_urt": 10}
 # What is compared: column of the runs table, which direction is better, and a short description.
@@ -61,6 +61,16 @@ def parse_first_line(line):
     return row
 
 
+def read_time_limit_hit(profile):
+    """1 if a budgeted run (SAt<seconds>) stopped at its time limit, 0 if it finished first, None without a profile."""
+    if not profile.is_file():
+        return None
+    for line in reversed(profile.read_text(encoding="utf-8").splitlines()):
+        if line.startswith("END "):
+            return int(line.split()[-1])
+    return None
+
+
 def read_runs(results_dir):
     rows, unreadable = [], []
     for path in sorted(results_dir.glob("*.txt")):
@@ -74,6 +84,7 @@ def read_runs(results_dir):
         except (ValueError, IndexError) as error:
             unreadable.append(f"{path.name} ({error})")
             continue
+        row["time_limit_hit"] = read_time_limit_hit(path.with_suffix(".profile"))
         rows.append(row)
     return pd.DataFrame(rows), unreadable
 
@@ -114,7 +125,9 @@ def main(argv=None):
     # Columns of the performance matrix: SA, then its variants by move cap, then GR. perf_matrix_export reads
     # the list from ISA_ALGORITHMS when it is imported, so set it first.
     found = set(runs["algo"])
-    sa_algos = sorted((a for a in found if a.startswith("SA")), key=lambda a: int(a[2:] or 0))
+    # SA, SA<cap> by cap, then SAt<seconds> by budget
+    sa_algos = sorted((a for a in found if a.startswith("SA")),
+                      key=lambda a: (1, int(a[3:])) if a.startswith("SAt") else (0, int(a[2:] or 0)))
     algos = sa_algos + sorted(found - set(sa_algos))
     os.environ["ISA_ALGORITHMS"] = ",".join(algos)
     import importlib

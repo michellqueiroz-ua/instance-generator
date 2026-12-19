@@ -21,7 +21,10 @@ instance--fleet pair: 3 rows for one cap); --variants-instances A-B keeps only t
 instance number of ISA_b04_i007_1 is 7); with several of these filters a fleet must pass all of them (intersection).
 --gr-extra-seeds N --gr-extra-instances A-B add GR seeds 2..N for the fleets of instances A to B (GR is randomised and
 runs once per pair otherwise); these rows come last, after the SA variant rows, in the order sorted fleet key, seed.
-collect_batch.py ignores GR seeds above 1 unless --gr-seeds-max says otherwise. Run them with PER_JOB=1..3 and a longer WALL_H (see solver_submit.sh).
+collect_batch.py ignores GR seeds above 1 unless --gr-seeds-max says otherwise.
+With --budgets 60,600,3600 the standard SA rows become SAt60, SAt600 and SAt3600 (same seeds): each run gets
+--time_limit <seconds> and writes results/<name>.profile (one line per iteration: iteration, elapsed s, served, ride
+time; last line END iterations elapsed hit). Needs an a.out built with --time_limit (odbrp-parallel.cpp, 2026-12-18). Run them with PER_JOB=1..3 and a longer WALL_H (see solver_submit.sh).
 jobs.csv, submit.sh and run_rows.sh are written to *.tmp and renamed, so a job that is running never reads a half-written file.
 The solver takes each vehicle type's count as a percentage of the requests, rounded up, so a count is
 written as (count - 0.5) / requests * 100, which rounds back to exactly the count.
@@ -146,6 +149,9 @@ def main(argv=None):
                         help="A-B: only the fleets of instances A to B get the SA variants (instance number as in "
                              "ISA_b04_i007_1 = 7); with --variants-keys and --variants-max-fleet-percent a fleet "
                              "must pass every filter")
+    parser.add_argument("--budgets", default="",
+                        help="comma-separated wall-clock budgets in seconds, e.g. 60,600,3600: the standard SA rows "
+                             "become SAt<seconds> rows, one per budget and seed (GR rows unchanged)")
     parser.add_argument("--gr-extra-seeds", type=int, default=1,
                         help="N: add GR runs with seeds 2..N for the instances of --gr-extra-instances (default 1: none)")
     parser.add_argument("--gr-extra-instances", default="",
@@ -162,6 +168,10 @@ def main(argv=None):
     stations = read_stations(next((network / "csv").glob("*.stations.csv")))
 
     caps = [int(c) for c in args.sa_variants.split(",") if c.strip()]
+    budgets = [int(b) for b in args.budgets.split(",") if b.strip()]
+    if any(b <= 0 for b in budgets):
+        raise SystemExit("--budgets: every budget must be a positive number of seconds")
+    sa_algos = [f"SAt{b}" for b in budgets] or ["SA"]
     only = {k.strip() for k in args.variants_keys.split(",") if k.strip()}
     variant_range = parse_range(args.variants_instances, "--variants-instances")
     gr_range = parse_range(args.gr_extra_instances, "--gr-extra-instances")
@@ -193,7 +203,7 @@ def main(argv=None):
         if sum(counts) != len(vehicles):
             raise SystemExit(f"{key}: fleet has capacities other than {CAPACITIES}")
         n1, n2 = (percent_for(c, n_requests) for c in counts)
-        for algo, seeds in (("SA", range(1, args.sa_seeds + 1)), ("GR", [1])):
+        for algo, seeds in [(a, range(1, args.sa_seeds + 1)) for a in sa_algos] + [("GR", [1])]:
             for seed in seeds:
                 rows.append(f"{key}; {path}; {algo}; {seed}; {n_requests}; {n1}; {n2}; {depot}")
         fleet_percent = 100.0 * len(vehicles) / n_requests

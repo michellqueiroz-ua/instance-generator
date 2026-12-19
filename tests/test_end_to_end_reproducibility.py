@@ -146,8 +146,8 @@ def _build_odbrp_graph():
     return ga, sorted_attrs
 
 
-def _run_pipeline(work_dir: Path, seed: int, n_requests: int = 8):
-    net = _OfflineCityNetwork()
+def _run_pipeline(work_dir: Path, seed: int, n_requests: int = 8, net=None):
+    net = net or _OfflineCityNetwork()
     ga, sorted_attrs = _build_odbrp_graph()
 
     csv_dir = work_dir / "csv"

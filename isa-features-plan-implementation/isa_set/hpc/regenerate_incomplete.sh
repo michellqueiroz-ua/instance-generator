@@ -7,7 +7,7 @@
 BATCH=$(printf "%02d" "$1")
 MODE=$2
 WORK=${ISA_WORK:-/work3/$USER/isa}
-NET="$WORK/Capital Region of Denmark"
+NET="$WORK/${ISA_PLACE:-Capital Region of Denmark}"
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 BACKUP="$WORK/incomplete_backup/batch_$BATCH"
 found=0

@@ -211,6 +211,9 @@ def make_config(design, settings, seed, with_matrix, zones=None):
                 if decay_km:
                     # zone-level distance decay of the generator: short trips are favoured without extra searches
                     attribute["distance_decay_m"] = round(decay_km * 1000)
+    if design.get("walk_model", "graph") == "formula":
+        config["walk_model"] = "formula"
+        config["walk_detour_factor"] = round(settings["walk_detour_factor"], 4)
     if with_matrix:
         config["travel_time_matrix"] = ["bus_stations"]
     return config
