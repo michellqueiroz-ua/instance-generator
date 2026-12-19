@@ -116,6 +116,7 @@ def _requested_network_options(data):
         'vehicle_speed': vehicle_speed,
         'exclude_places': data.get('exclude_places'),
         'areas': data.get('areas'),
+        'walk_model': data.get('walk_model', 'graph'),
     }
 
 
@@ -141,6 +142,8 @@ def _cached_network_warnings(network, data, network_options, network_class_file)
                 + ", ".join(given) + " in this configuration may not match it and will not be applied. " + rebuild]
 
     requested = network_build_options(**network_options)
+    # Pickles from before walk_model was recorded always have the walk graph.
+    built_with = {'walk_model': 'graph', **built_with}
     different = [key for key in requested if requested[key] != built_with.get(key)]
     if not different:
         return []
@@ -199,6 +202,23 @@ def _add_attribute_dependencies(GA):
                     if exp in GA:
                         if exp != node:
                             GA.add_edge(exp, node)
+
+
+def walk_detour_factor_from_config(data, has_walk_graph):
+    """Detour factor for walk_model 'formula', or None for 'graph' (the default, as in batches 1-4)."""
+    walk_model = data.get('walk_model', 'graph')
+    if walk_model not in ('graph', 'formula'):
+        raise ValueError('walk_model must be "graph" or "formula"')
+    if walk_model == 'graph':
+        if 'walk_detour_factor' in data:
+            raise ValueError('walk_detour_factor is only used with "walk_model": "formula"')
+        if not has_walk_graph:
+            raise ValueError('this network was built without the walk graph; set "walk_model": "formula"')
+        return None
+    factor = data.get('walk_detour_factor')
+    if isinstance(factor, bool) or not isinstance(factor, (int, float)) or factor < 1:
+        raise ValueError('walk_model "formula" needs walk_detour_factor, a number >= 1')
+    return float(factor)
 
 
 def input_json(inst_directory, instance_filename, base_save_folder_name):
@@ -433,7 +453,7 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
                 
                 point = (data['places'][x]['lat'], data['places'][x]['lon'])
                 data['places'][x]['node_drive'] = ox.nearest_nodes(inst.network.G_drive, data['places'][x]['lon'], data['places'][x]['lat'])
-                data['places'][x]['node_walk'] = ox.nearest_nodes(inst.network.G_walk, data['places'][x]['lon'], data['places'][x]['lat'])
+                data['places'][x]['node_walk'] = ox.nearest_nodes(inst.network.G_walk, data['places'][x]['lon'], data['places'][x]['lat']) if inst.network.G_walk is not None else -1
 
     
     if 'parameters' in data:
@@ -702,6 +722,8 @@ def input_json(inst_directory, instance_filename, base_save_folder_name):
         if isinstance(margin, bool) or not isinstance(margin, int) or margin < 0:
             raise TypeError('servable_latest_arrival_margin must be a non-negative integer (seconds)')
         inst.servable_latest_arrival_margin = margin
+
+    inst.network.walk_detour_factor = walk_detour_factor_from_config(data, getattr(inst.network, 'G_walk', None) is not None)
 
     if 'attributes' in data:
 

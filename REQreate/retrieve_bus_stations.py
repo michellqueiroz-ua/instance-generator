@@ -173,22 +173,23 @@ def plot_bus_stations(network, save_dir_images):
     if not os.path.isdir(stops_folder):
         os.mkdir(stops_folder)
 
-    stop_nodes_walk = set(network.bus_stations['osmid_walk'])
+    if network.G_walk is not None:  # None with walk_model formula
+        stop_nodes_walk = set(network.bus_stations['osmid_walk'])
 
-    nc = '#000000'
-    ns = [20 if (node in stop_nodes_walk) else 12 for node in network.G_walk.nodes()]
-    save_attributed_graph(
-        network.G_walk,
-        stops_folder+'/pre_existing_stops_walk.png',
-        node_size=ns,
-        figsize=(8, 8),
-        bgcolor="#ffffff",
-        node_color=nc,
-        node_zorder=2,
-        edge_color="#999999",
-        edge_alpha=None,
-        dpi=1440,
-    )
+        nc = '#000000'
+        ns = [20 if (node in stop_nodes_walk) else 12 for node in network.G_walk.nodes()]
+        save_attributed_graph(
+            network.G_walk,
+            stops_folder+'/pre_existing_stops_walk.png',
+            node_size=ns,
+            figsize=(8, 8),
+            bgcolor="#ffffff",
+            node_color=nc,
+            node_zorder=2,
+            edge_color="#999999",
+            edge_alpha=None,
+            dpi=1440,
+        )
 
     bus_station_list_nodes = list(network.bus_stations['osmid_drive'])
 

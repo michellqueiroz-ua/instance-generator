@@ -393,7 +393,7 @@ if __name__ == '__main__':
                         
                         point = (data['places'][x]['lat'], data['places'][x]['lon'])
                         data['places'][x]['node_drive'] = ox.nearest_nodes(inst.network.G_drive, data['places'][x]['lon'], data['places'][x]['lat'])
-                        data['places'][x]['node_walk'] = ox.nearest_nodes(inst.network.G_walk, data['places'][x]['lon'], data['places'][x]['lat'])
+                        data['places'][x]['node_walk'] = ox.nearest_nodes(inst.network.G_walk, data['places'][x]['lon'], data['places'][x]['lat']) if inst.network.G_walk is not None else -1
 
             
             if 'parameters' in data:

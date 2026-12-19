@@ -9,7 +9,7 @@ import random
 from shapely.geometry import Point
 from shapely.geometry import Polygon
 from geopy.distance import geodesic
-from .nearest import nearest_node
+from .nearest import nearest_edge_endpoints, nearest_node
 from .map_attribution import add_osm_attribution
 import geopy.distance
 
@@ -18,7 +18,16 @@ from functools import partial
 from shapely import ops
 from shapely import STRtree, points
 
-            
+
+
+def walk_eta_formula(lat1, lon1, lat2, lon2, walk_speed, detour_factor):
+    """Walking time in seconds for walk_model 'formula': great-circle distance x detour factor / speed.
+
+    Rounded up like get_eta_walk, so both walk models give whole seconds.
+    """
+    distance = ox.distance.great_circle(lat1, lon1, lat2, lon2) * detour_factor
+    return int(math.ceil(distance / walk_speed))
+
 
 def _stations_in_zones(zones, bus_stations):
     """For each zone, the index labels of the bus stations inside its polygon.
@@ -49,8 +58,11 @@ class Network:
 
         #network graphs
         self.G_drive = G_drive
+        # None when the network was built with walk_model 'formula' (osmid_walk columns are then -1)
         self.G_walk = G_walk
-        
+        # set per configuration by input_json: None = walk graph, a number = walk formula
+        self.walk_detour_factor = None
+
         self.polygon = polygon
 
         #indicates which nodes in the network are specifically bus stops
@@ -437,7 +449,7 @@ class Network:
                 zone_center_point = (polygon.centroid.y, polygon.centroid.x)
 
                 #osmid nearest node walk
-                osmid_walk = ox.nearest_nodes(self.G_walk, polygon.centroid.x, polygon.centroid.y) 
+                osmid_walk = ox.nearest_nodes(self.G_walk, polygon.centroid.x, polygon.centroid.y) if self.G_walk is not None else -1
 
                 #osmid nearest node drive
                 osmid_drive = ox.nearest_nodes(self.G_drive, polygon.centroid.x, polygon.centroid.y)
@@ -548,11 +560,8 @@ class Network:
         if (len(idxs) > 1):
             raise ValueError('school name must be unique')
 
-        u, v, key = ox.nearest_edges(self.G_walk, x, y)
-        school_node_walk = min((u, v), key=lambda n: ox.distance.great_circle(y, x, self.G_walk.nodes[n]['y'], self.G_walk.nodes[n]['x']))
-    
-        u, v, key = ox.nearest_edges(self.G_drive, x, y)
-        school_node_drive = min((u, v), key=lambda n: ox.distance.great_circle(y, x, self.G_drive.nodes[n]['y'], self.G_drive.nodes[n]['x']))
+        school_node_walk = nearest_edge_endpoints(self.G_walk, [y], [x])[0]
+        school_node_drive = nearest_edge_endpoints(self.G_drive, [y], [x])[0]
 
         d = {
             'school_name':name,
@@ -566,11 +575,8 @@ class Network:
 
     def add_new_stop(self, types, x, y):
 
-        u, v, key = ox.nearest_edges(self.G_walk, x, y)
-        stop_node_walk = min((u, v), key=lambda n: ox.distance.great_circle(y, x, self.G_walk.nodes[n]['y'], self.G_walk.nodes[n]['x']))
-    
-        u, v, key = ox.nearest_edges(self.G_drive, x, y)
-        stop_node_drive = min((u, v), key=lambda n: ox.distance.great_circle(y, x, self.G_drive.nodes[n]['y'], self.G_drive.nodes[n]['x']))
+        stop_node_walk = nearest_edge_endpoints(self.G_walk, [y], [x])[0]
+        stop_node_drive = nearest_edge_endpoints(self.G_drive, [y], [x])[0]
 
         d = {
             'osmid_walk':stop_node_walk,

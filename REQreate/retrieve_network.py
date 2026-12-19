@@ -166,6 +166,7 @@ def network_build_options(
     vehicle_speed=None,
     exclude_places=None,
     areas=None,
+    walk_model="graph",
 ):
     """The options that shape a built network, normalised so two runs with the same options compare equal.
 
@@ -182,6 +183,7 @@ def network_build_options(
         "vehicle_speed": float(vehicle_speed) if vehicle_speed_data == "set" and vehicle_speed is not None else None,
         "exclude_places": sorted(exclude_places) if exclude_places else None,
         "areas": sorted(areas) if areas else None,
+        "walk_model": walk_model,
     }
 
 
@@ -196,10 +198,13 @@ def build_network(
     vehicle_speed=None,
     exclude_places=None,
     areas=None,
+    walk_model="graph",
 ):
     """Download, build, and save a network without generating an instance.
 
     areas: place names or OSM ids whose union is the network area; defaults to [place_name].
+    walk_model: "graph" downloads the OSM walk network; "formula" skips it (instances then need
+    "walk_model": "formula" in their configuration).
     """
     place_name = _validate_network_name(place_name)
     graph_from_point = point is not None
@@ -225,7 +230,9 @@ def build_network(
             vehicle_speed=vehicle_speed,
             exclude_places=exclude_places,
             areas=areas,
+            walk_model=walk_model,
         ),
+        walk_model=walk_model,
     )
 
     if get_fixed_lines is not None:
@@ -254,6 +261,7 @@ def download_network_information(
     exclude_places=None,
     areas=None,
     build_options=None,
+    walk_model="graph",
 ):
 
     place_name = _validate_network_name(place_name)
@@ -261,6 +269,10 @@ def download_network_information(
     # removed Uber Movement speed data used to reach an undefined function after the download.)
     if vehicle_speed_data not in ("max", "set"):
         raise ValueError('attribute vehicle_speed_data must be either "set" or "max"')
+    if walk_model not in ("graph", "formula"):
+        raise ValueError('walk_model must be "graph" or "formula"')
+    if walk_model == "formula" and get_fixed_lines is not None:
+        raise ValueError('fixed lines need the walk graph; use walk_model "graph"')
     warnings.filterwarnings(action="ignore")
     '''
     download and compute several information from "place_name"
@@ -342,11 +354,14 @@ def download_network_information(
     polygon = exclude_from_polygon(polygon, exclude_places)
 
     
-    G_walk = ox.graph_from_polygon(
-        polygon,
-        network_type='walk', 
-        retain_all=True
-    )
+    # walk_model "formula": no walk network (the largest download); walking = great-circle x detour factor
+    G_walk = None
+    if walk_model == "graph":
+        G_walk = ox.graph_from_polygon(
+            polygon,
+            network_type='walk',
+            retain_all=True
+        )
 
     G_drive = ox.graph_from_polygon(
         polygon,
@@ -354,18 +369,20 @@ def download_network_information(
         retain_all=True
     )
 
+    walk_nodes = lambda: len(G_walk.nodes()) if G_walk is not None else 'none (walk_model formula)'
     if logger:
         logger.subsection('Network Graphs')
-        logger.info(f"Walk network: {len(G_walk.nodes())} nodes")
+        logger.info(f"Walk network: {walk_nodes()} nodes")
         logger.info(f"Drive network: {len(G_drive.nodes())} nodes")
-    
-    G_walk = ox.truncate.largest_component(G_walk, strongly=True)
+
+    if G_walk is not None:
+        G_walk = ox.truncate.largest_component(G_walk, strongly=True)
     G_drive = ox.truncate.largest_component(G_drive, strongly=True)
 
     if logger:
-        logger.info(f"After SCC: Walk={len(G_walk.nodes())} nodes, Drive={len(G_drive.nodes())} nodes")
+        logger.info(f"After SCC: Walk={walk_nodes()} nodes, Drive={len(G_drive.nodes())} nodes")
     else:
-        print(f"Walk: {len(G_walk.nodes())} nodes, Drive: {len(G_drive.nodes())} nodes (after SCC)")
+        print(f"Walk: {walk_nodes()} nodes, Drive: {len(G_drive.nodes())} nodes (after SCC)")
     
     if logger:
         logger.subsection('Bus Stations')

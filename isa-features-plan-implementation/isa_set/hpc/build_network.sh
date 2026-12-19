@@ -14,11 +14,13 @@ if [ -z "$ISA_PLACE" ]; then DEFAULT_EXCLUDE="Bornholm Regional Municipality, De
 EXCLUDE=${ISA_EXCLUDE-$DEFAULT_EXCLUDE}
 EXCLUDE_ARG=""
 [ -n "$EXCLUDE" ] && EXCLUDE_ARG="--exclude '$EXCLUDE'"
+# ISA_WALK_MODEL=formula skips the OSM walk network (decision D10); configs must then set "walk_model": "formula".
+WALK_MODEL=${ISA_WALK_MODEL:-graph}
 mkdir -p "$WORK/logs"
 # The build is single-threaded Python (no Ray on the cluster): 1 core. Measured on 2026-10-27
 # (4-core run): Max Memory 4.4 GB, 3.3 h wall, of which most was waiting for Overpass retries.
 bsub -J isa_network -q hpc -n 1 -R "rusage[mem=6GB]" -M 6GB -W 12:00 \
      -o "$WORK/logs/network.out" -e "$WORK/logs/network.err" \
      "module load python3/3.11.13; source $HOME/venvs/reqreate/bin/activate; cd '$WORK'; \
-      /usr/bin/time -v python -m REQreate.cli network '$PLACE' $EXCLUDE_ARG"
+      /usr/bin/time -v python -m REQreate.cli network '$PLACE' $EXCLUDE_ARG --walk-model $WALK_MODEL"
 echo "submitted; follow with: tail -f '$WORK/logs/network.out'"

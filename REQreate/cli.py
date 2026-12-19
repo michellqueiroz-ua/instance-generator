@@ -134,6 +134,7 @@ def _run_network(args):
             get_fixed_lines=args.fixed_lines,
             exclude_places=args.exclude,
             areas=areas or None,
+            walk_model=args.walk_model,
         )
     except PlaceNotFoundError as error:
         print(error, file=sys.stderr)
@@ -195,6 +196,10 @@ def main(argv=None):
     network.add_argument(
         "--exclude", action="append", metavar="PLACE",
         help="place name cut out of the network area (repeatable), e.g. an island of a region",
+    )
+    network.add_argument(
+        "--walk-model", choices=("graph", "formula"), default="graph",
+        help="formula skips the OSM walk network; instances then need \"walk_model\": \"formula\"",
     )
     network.set_defaults(func=_run_network, parser=network)
 

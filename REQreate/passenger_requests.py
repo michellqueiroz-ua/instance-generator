@@ -31,6 +31,7 @@ from multiprocessing import cpu_count
 import gc
 from datetime import datetime
 from .nearest import nearest_node
+from .network_class import walk_eta_formula
 from .servable_window import station_time_source, widen_unservable_latest_arrival
 from .map_attribution import add_osm_attribution
 
@@ -228,6 +229,8 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
     start_time = time_module.time()
     
     attributes = {}
+    # walk_model 'formula' when set (see input_json); older pickled networks have no such attribute
+    walk_factor = getattr(network, 'walk_detour_factor', None)
     feasible_data = False
     first_time = True
     # Removed debug print: print(reqid)
@@ -517,10 +520,9 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                         not_feasible_attribute = False
                         
                         node_drive = nearest_node(network.G_drive, point[1], point[0])
-                        node_walk = nearest_node(network.G_walk, point[1], point[0])
-
                         attributes[att+'node_drive'] = int(node_drive)
-                        attributes[att+'node_walk'] = int(node_walk)
+                        if walk_factor is None:
+                            attributes[att+'node_walk'] = int(nearest_node(network.G_walk, point[1], point[0]))
 
                         attributes[att+'zone'] = int(random_zone_id)
 
@@ -628,7 +630,9 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
                             stops_walking_distance = []
 
                             if (expression[1] in attributes):
-                                node_walk = attributes[expression[1]+'node_walk']
+                                node_walk = attributes.get(expression[1]+'node_walk')
+                                lat_walk = attributes[expression[1]+'y']
+                                lon_walk = attributes[expression[1]+'x']
                             else:
                                 raise ValueError('expression '+GA.nodes[att]['expression']+' not possible to evaluate. check the parameters')
                             
@@ -654,9 +658,11 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                                     for index in stationsz:
 
-                                        osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
-
-                                        eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
+                                        if walk_factor is not None:
+                                            eta_walk = walk_eta_formula(lat_walk, lon_walk, network.bus_stations.loc[index, 'lat'], network.bus_stations.loc[index, 'lon'], attributes['walk_speed'], walk_factor)
+                                        else:
+                                            osmid_possible_stop = int(network.bus_stations.loc[index, 'osmid_walk'])
+                                            eta_walk = network.get_eta_walk(node_walk, osmid_possible_stop, attributes['walk_speed'], max_eta=attributes['max_walking'])
                                         if (eta_walk >= 0) and (eta_walk <= attributes['max_walking']):
                                             stops.append(index)
                                             stops_walking_distance.append(eta_walk)
@@ -680,13 +686,13 @@ def _generate_single_data_impl(GA, network, sorted_attributes, parameters, reqid
 
                         elif expression[0] == 'walk':
 
-                            if (expression[1] in attributes) and (expression[2] in attributes):
-                                node_walk1 = attributes[expression[1]+'node_walk']
-                                node_walk2 = attributes[expression[2]+'node_walk']
-                            else:
+                            if not ((expression[1] in attributes) and (expression[2] in attributes)):
                                 raise ValueError('expression '+GA.nodes[att]['expression']+' not possible to evaluate. check the parameters')
-                            
-                            attributes[att] = network.get_eta_walk(node_walk1, node_walk2, attributes['walk_speed'])
+
+                            if walk_factor is not None:
+                                attributes[att] = walk_eta_formula(attributes[expression[1]+'y'], attributes[expression[1]+'x'], attributes[expression[2]+'y'], attributes[expression[2]+'x'], attributes['walk_speed'], walk_factor)
+                            else:
+                                attributes[att] = network.get_eta_walk(attributes[expression[1]+'node_walk'], attributes[expression[2]+'node_walk'], attributes['walk_speed'])
 
                         elif expression[0] == 'dist_drive':
 

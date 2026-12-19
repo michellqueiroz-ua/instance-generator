@@ -72,7 +72,7 @@ class OdWeightsTests(unittest.TestCase):
     def test_the_decay_scale_goes_to_the_destination_only(self):
         design = json.loads((THIS_DIR / "isa_set" / "design.json").read_text(encoding="utf-8"))
         settings = {"start_hour": 14.0, "requests": 100, "peak_sd_min": 30, "urgency_mean_min": 10, "urgency_sd_min": 3,
-                    "arrival_slack_min": 20, "inbound_share": 0.5, "concentration": 1.0}
+                    "arrival_slack_min": 20, "inbound_share": 0.5, "concentration": 1.0, "walk_detour_factor": 1.3}
         design["spatial"]["trip_decay_km"] = 5
         config = make_batch.make_config(design, settings, 1, False, ZONES)
         attrs = {a["name"]: a for a in config["attributes"]}
@@ -81,6 +81,18 @@ class OdWeightsTests(unittest.TestCase):
         design["spatial"]["trip_decay_km"] = None
         config = make_batch.make_config(design, settings, 1, False, ZONES)
         self.assertNotIn("distance_decay_m", {a["name"]: a for a in config["attributes"]}["destination"])
+
+    def test_walk_formula_keys_follow_design_json(self):
+        design = json.loads((THIS_DIR / "isa_set" / "design.json").read_text(encoding="utf-8"))
+        settings = {"start_hour": 14.0, "requests": 100, "peak_sd_min": 30, "urgency_mean_min": 10, "urgency_sd_min": 3,
+                    "arrival_slack_min": 20, "inbound_share": 0.5, "concentration": 1.0, "walk_detour_factor": 1.23456}
+        design["walk_model"] = "formula"
+        config = make_batch.make_config(design, settings, 1, False, ZONES)
+        self.assertEqual((config["walk_model"], config["walk_detour_factor"]), ("formula", 1.2346))
+        design["walk_model"] = "graph"
+        config = make_batch.make_config(design, settings, 1, False, ZONES)
+        self.assertNotIn("walk_model", config)
+        self.assertNotIn("walk_detour_factor", config)
 
     def test_scenario_labels(self):
         self.assertEqual([make_batch.scenario_label(x) for x in (0.0, 0.5, 1.0)],

@@ -19,7 +19,12 @@ def centroid_coordinates(features):
 
 
 def nearest_edge_endpoints(G, lats, lons):
-    """For each point, the endpoint of its nearest edge closest to the point."""
+    """For each point, the endpoint of its nearest edge closest to the point.
+
+    G None (a network built without the walk graph, walk_model 'formula') gives -1 for every point.
+    """
+    if G is None:
+        return [-1] * len(lats)
     if len(lats) == 0:
         return []
     edges = ox.nearest_edges(G, X=np.asarray(lons, dtype=float), Y=np.asarray(lats, dtype=float))

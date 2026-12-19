@@ -373,7 +373,7 @@ def _get_distance_matrix(G_walk, G_drive, bus_stops, save_dir, output_file_base)
     else:
         print('Preparing on-demand distance matrices...')
 
-    shortest_path_walk = LazyDistanceMatrix(G_walk, "length")
+    shortest_path_walk = LazyDistanceMatrix(G_walk, "length") if G_walk is not None else None
     shortest_path_drive = LazyDistanceMatrix(G_drive, "travel_time", int)
     shortest_dist_drive = LazyDistanceMatrix(G_drive, "length")
 

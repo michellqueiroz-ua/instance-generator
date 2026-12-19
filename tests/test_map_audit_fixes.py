@@ -83,6 +83,18 @@ class CachedNetworkWarningTests(unittest.TestCase):
         self.assertEqual(
             _cached_network_warnings(network, data, _requested_network_options(data), "x.pkl"), [])
 
+    def test_changed_walk_model_is_flagged(self):
+        data = {"network": "Test City", "walk_model": "formula", "walk_detour_factor": 1.3}
+        warnings = _cached_network_warnings(_built(), data, _requested_network_options(data), "x.pkl")
+        self.assertIn("walk_model: built with 'graph', configuration asks for 'formula'", warnings[0])
+
+    def test_pickle_without_recorded_walk_model_counts_as_graph(self):
+        built = network_build_options()
+        del built["walk_model"]
+        data = {"network": "Test City"}
+        self.assertEqual(_cached_network_warnings(
+            SimpleNamespace(build_options=built), data, _requested_network_options(data), "x.pkl"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

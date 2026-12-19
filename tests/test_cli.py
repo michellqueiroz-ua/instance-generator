@@ -101,7 +101,8 @@ class GenerateCliTests(unittest.TestCase):
 
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
-            "Test City", point=None, dist=None, get_fixed_lines="osm", exclude_places=None, areas=None
+            "Test City", point=None, dist=None, get_fixed_lines="osm", exclude_places=None, areas=None,
+            walk_model="graph",
         )
 
     def test_network_command_forwards_excluded_places(self):
@@ -113,7 +114,7 @@ class GenerateCliTests(unittest.TestCase):
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
             "Test Region", point=None, dist=None, get_fixed_lines=None,
-            exclude_places=["Island A", "Island B"], areas=None,
+            exclude_places=["Island A", "Island B"], areas=None, walk_model="graph",
         )
 
     def test_network_command_combines_areas_and_area_files(self):
@@ -129,7 +130,7 @@ class GenerateCliTests(unittest.TestCase):
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
             "Metro", point=None, dist=None, get_fixed_lines=None, exclude_places=None,
-            areas=["Town A, Country", "Town B, Country", "R123"],
+            areas=["Town A, Country", "Town B, Country", "R123"], walk_model="graph",
         )
 
     def test_network_command_reports_unknown_place_without_traceback(self):
@@ -154,8 +155,14 @@ class GenerateCliTests(unittest.TestCase):
         self.assertEqual(result, 0)
         build_network.assert_called_once_with(
             "Test City", point=(4.4, 51.2), dist=1200.0, get_fixed_lines=None, exclude_places=None,
-            areas=None,
+            areas=None, walk_model="graph",
         )
+
+    def test_network_command_forwards_walk_model(self):
+        with patch("REQreate.retrieve_network.build_network") as build_network:
+            cli.main(["network", "Leuven, Belgium", "--walk-model", "formula"])
+
+        self.assertEqual(build_network.call_args.kwargs["walk_model"], "formula")
 
     def test_network_command_requires_point_and_radius_together(self):
         with patch("REQreate.retrieve_network.build_network") as build_network:

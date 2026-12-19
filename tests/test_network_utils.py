@@ -122,7 +122,9 @@ class BuildNetworkTests(unittest.TestCase):
                 "vehicle_speed": None,
                 "exclude_places": None,
                 "areas": None,
+                "walk_model": "graph",
             },
+            walk_model="graph",
         )
 
 
