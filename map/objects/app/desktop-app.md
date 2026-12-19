@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/webapp/app.py
 description: Tkinter window with five pages; folder still named webapp from the Streamlit days
 ---

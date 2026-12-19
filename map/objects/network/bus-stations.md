@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/retrieve_bus_stations.py
 description: Bus stops from OSM highway=bus_stop, snapped to drive and walk nodes, then filtered
 ---

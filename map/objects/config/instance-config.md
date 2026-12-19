@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/schema/config.schema.json
 description: The JSON a user writes; checked against the schema, then parsed by input_json
 ---

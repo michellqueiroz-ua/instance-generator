@@ -3,7 +3,7 @@ type: object
 cluster: outputs
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/output_files.py
 description: json_format, csv_format and pickle outputs of a generation, named <config>_<replica>
 ---

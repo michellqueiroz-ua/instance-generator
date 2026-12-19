@@ -3,7 +3,7 @@ type: object
 cluster: metrics
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/dynamism.py
 description: Degree of dynamism of time stamps; generation fits a target by bisection (PR 114)
 ---

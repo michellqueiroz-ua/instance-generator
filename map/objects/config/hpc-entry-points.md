@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: leftover
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/REQreate.py
 description: REQreate.py, independent_jobs.sh and reqreate.slurm from the HPC era
 ---

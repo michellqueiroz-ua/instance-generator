@@ -3,7 +3,7 @@ type: object
 cluster: network
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/network_class.py
 description: Road graphs, polygon, stations, zones, POIs and lazy matrices for one place; pickled and reused
 ---

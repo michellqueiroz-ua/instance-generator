@@ -3,7 +3,7 @@ type: object
 cluster: app
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/webapp/job_queue.py
 description: Persistent single-worker queue running reqreate jobs as subprocesses
 ---

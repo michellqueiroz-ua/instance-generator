@@ -3,7 +3,7 @@ type: object
 cluster: metrics
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/urgency.py
 description: Mean and spread of latest_departure minus time_stamp; not called by generation
 ---

@@ -3,7 +3,7 @@ type: object
 cluster: outputs
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/solver_utils.py
 description: Compiles and runs the optional C++ MDHODBRP-P solver on instance files; not part of the app
 ---

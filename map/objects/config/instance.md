@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: live
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/instance_class.py
 description: One generation: loads the network pickle, holds seed, problem, replicas and parameters
 ---

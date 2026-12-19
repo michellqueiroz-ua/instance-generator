@@ -3,7 +3,7 @@ type: object
 cluster: config
 universe: ghost
 status: verified
-verified: 2026-12-09 @ 5ec87df
+verified: 2026-12-09 @ f84b298
 entity: REQreate/parameters_class.py
 description: Five-line wrapper that only exists to pickle inst.parameters
 ---
