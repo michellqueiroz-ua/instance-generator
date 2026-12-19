@@ -5,4 +5,4 @@ reads a JSON configuration and writes an instance. The bundled Tkinter
 desktop interface is launched with the ``reqreate app`` command (see cli.py).
 """
 
-__version__ = "0.4.2"
+__version__ = "0.4.3"
