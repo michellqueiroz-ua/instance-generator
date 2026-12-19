@@ -755,11 +755,8 @@ def get_fixed_lines_osm(G_walk, G_drive, polygon, save_dir, output_file_base):
         index_line = 0
         print('creating file pt routes')
 
-        tags = {
-            'route':'bus',
-            'route':'subway',
-            'route':'tram',
-        }
+        # A list value asks OSM for any of these route types.
+        tags = {'route': ['bus', 'subway', 'tram']}
         
         routes = ox.features_from_polygon(polygon, tags=tags)
 
